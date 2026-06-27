@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp
+_task_snapshot/
+
+# Images (not part of the app)
+*.jpg
+*.png
+
+# Claude settings
+.claude/
