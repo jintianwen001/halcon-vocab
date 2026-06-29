@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>机器视觉英语单词助手</title>
+<style>
+/* ========== Reset & Base ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --primary: #4A90D9;
+  --primary-dark: #357ABD;
+  --success: #5CB85C;
+  --success-dark: #449D44;
+  --warning: #F0AD4E;
+  --danger: #D9534F;
+  --bg: #F5F7FA;
+  --card-bg: #FFFFFF;
+  --text: #2C3E50;
+  --text-secondary: #7F8C8D;
+  --text-light: #BDC3C7;
+  --border: #E1E8ED;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 30px rgba(0,0,0,0.12);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font-xl: clamp(28px, 5vw, 40px);
+  --font-lg: clamp(18px, 3.5vw, 24px);
+  --font-md: clamp(14px, 2.5vw, 17px);
+  --font-sm: clamp(12px, 2vw, 14px);
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.app {
+  width: 100%;
+  max-width: 420px;
+  min-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ========== Header / Progress ========== */
+.header {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  box-shadow: var(--shadow);
+  position: relative;
+}
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.header-date { font-size: var(--font-sm); color: var(--text-secondary); }
+.header-settings {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--border); background: var(--bg);
+  font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.header-settings:active { background: var(--border); transform: scale(0.95); }
+.today-stats {
+  display: flex; gap: 16px; margin-bottom: 10px;
+}
+.stat-item { font-size: var(--font-sm); color: var(--text-secondary); }
+.stat-item strong { color: var(--primary); font-size: var(--font-md); }
+.stat-done { color: var(--success); font-weight: 600; }
+
+.progress-bar-wrap {
+  background: var(--border); border-radius: 99px; height: 8px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%; background: linear-gradient(90deg, var(--primary), #6CB4EE);
+  border-radius: 99px; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.progress-label {
+  text-align: right; font-size: 11px; color: var(--text-secondary); margin-top: 4px;
+}
+
+/* ========== Card ========== */
+.card-container {
+  flex: 1; display: flex; flex-direction: column; gap: 12px;
+}
+.word-card {
+  background: transparent;
+  border-radius: var(--radius);
+  flex: 1;
+  min-height: 320px;
+  cursor: pointer;
+}
+.card-inner {
+  display: grid;
+  width: 100%;
+  min-height: 280px;
+}
+.card-inner.flipped .card-front {
+  opacity: 0;
+  pointer-events: none;
+}
+.card-inner.flipped .card-back {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.card-face {
+  grid-row: 1;
+  grid-column: 1;
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 24px 20px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  overflow: hidden;
+  transition: opacity 0.35s ease;
+  min-height: 280px;
+}
+.card-front {
+  opacity: 1;
+  z-index: 2;
+}
+.card-back {
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: visible;
+  justify-content: flex-start;
+  padding-top: 20px;
+}
+
+/* Card badges */
+.card-badge {
+  position: absolute; top: 12px; left: 16px;
+  font-size: 11px; padding: 3px 10px; border-radius: 99px;
+  font-weight: 600; z-index: 3;
+}
+.badge-new { background: #EBF5FB; color: var(--primary); }
+.badge-review { background: #FEF9E7; color: #D4AC0D; }
+.badge-again { background: #FDEDEC; color: var(--danger); }
+
+.card-rank {
+  position: absolute; top: 12px; right: 16px;
+  font-size: 12px; color: var(--text-light); z-index: 3;
+}
+
+/* Front face */
+.word-text {
+  font-size: var(--font-xl); font-weight: 700;
+  color: var(--text); letter-spacing: 1px;
+  margin-top: 12px;
+}
+.tap-hint {
+  font-size: var(--font-md); color: var(--text-light);
+  margin-top: 6px; animation: fadeHint 2s ease-in-out infinite;
+}
+@keyframes fadeHint {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+.btn-speak {
+  width: 52px; height: 52px; border-radius: 50%;
+  border: 2px solid var(--border); background: var(--card-bg);
+  font-size: 24px; cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 3;
+}
+.btn-speak:active { background: #EBF5FB; border-color: var(--primary); transform: scale(0.95); }
+.btn-speak.speaking { background: #EBF5FB; border-color: var(--primary); animation: pulse 0.6s infinite; }
+.btn-speak.breathe { animation: breathe 1.8s ease-in-out infinite; border-color: var(--primary); }
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(74,144,217,0.4); }
+  50% { box-shadow: 0 0 0 12px rgba(74,144,217,0); }
+}
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(74,144,217,0.3); transform: scale(1); }
+  50% { box-shadow: 0 0 0 10px rgba(74,144,217,0); transform: scale(1.08); }
+}
+
+/* Back face details */
+.word-phonetic {
+  font-size: var(--font-lg); color: var(--text-secondary);
+  font-style: italic;
+}
+.word-meaning {
+  font-size: var(--font-lg); font-weight: 600;
+  color: var(--primary); padding: 4px 16px;
+  background: #EBF5FB; border-radius: 99px;
+}
+.word-halcon {
+  font-size: var(--font-md); color: var(--text-secondary);
+  max-width: 100%; line-height: 1.6;
+  padding: 8px 14px; background: #F8F9FA;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--primary);
+  text-align: left; width: 100%;
+}
+.word-operators {
+  width: 100%; text-align: left;
+  font-size: var(--font-lg); color: var(--text-secondary);
+}
+.word-operators .op-label { color: var(--text); font-weight: 600; margin-bottom: 6px; display: block; }
+.word-operators .op-item {
+  display: inline-block; background: #F0F3F5;
+  padding: 3px 10px; border-radius: 4px; margin: 3px 4px;
+  font-family: "SF Mono", "Consolas", "Monaco", monospace;
+  font-size: 15px; color: #555;
+}
+
+/* ========== Buttons ========== */
+.btn-row {
+  display: flex; gap: 12px;
+}
+.btn {
+  flex: 1; padding: 14px 20px; border: none; border-radius: var(--radius-sm);
+  font-size: var(--font-md); font-weight: 600; cursor: pointer;
+  transition: all 0.2s; letter-spacing: 1px;
+}
+.btn:active { transform: scale(0.97); }
+.btn-unknown {
+  background: #FFF; border: 2px solid #E74C3C; color: #E74C3C;
+}
+.btn-unknown:active { background: #FDEDEC; }
+.btn-known {
+  background: var(--success); color: #FFF;
+  box-shadow: 0 4px 12px rgba(92,184,92,0.3);
+}
+.btn-known:active { background: var(--success-dark); }
+.btn-next {
+  flex: 1; padding: 14px 20px; border: none; border-radius: var(--radius-sm);
+  font-size: var(--font-md); font-weight: 600; cursor: pointer;
+  background: var(--primary); color: #FFF;
+  box-shadow: 0 4px 12px rgba(74,144,217,0.3);
+  transition: all 0.2s; letter-spacing: 1px;
+  animation: gentlePulse 1.5s ease-in-out infinite;
+}
+.btn-next:active { background: var(--primary-dark); transform: scale(0.97); }
+@keyframes gentlePulse {
+  0%, 100% { box-shadow: 0 4px 12px rgba(74,144,217,0.3); }
+  50% { box-shadow: 0 6px 20px rgba(74,144,217,0.5); }
+}
+
+/* ========== Complete Screen ========== */
+.complete-screen {
+  display: none; flex-direction: column; align-items: center;
+  justify-content: center; gap: 16px;
+  flex: 1; background: var(--card-bg); border-radius: var(--radius);
+  padding: 32px 20px; box-shadow: var(--shadow-lg); text-align: center;
+}
+.complete-screen.show { display: flex; }
+.complete-icon { font-size: 64px; }
+.complete-title { font-size: var(--font-lg); font-weight: 700; }
+.complete-detail { font-size: var(--font-sm); color: var(--text-secondary); line-height: 1.8; }
+.complete-detail span { color: var(--success); font-weight: 600; }
+.btn-extra {
+  margin-top: 8px; padding: 12px 28px; border-radius: var(--radius-sm);
+  border: 2px solid var(--primary); background: #FFF;
+  color: var(--primary); font-size: var(--font-md); font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-extra:active { background: #EBF5FB; transform: scale(0.97); }
+
+/* ========== Settings Modal ========== */
+.modal-overlay {
+  display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.4); z-index: 100;
+  justify-content: center; align-items: center; padding: 20px;
+  backdrop-filter: blur(2px);
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--card-bg); border-radius: var(--radius);
+  padding: 24px 20px; width: 100%; max-width: 380px;
+  box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 16px;
+}
+.modal-title { font-size: var(--font-lg); font-weight: 700; text-align: center; }
+.modal-label { font-size: var(--font-sm); color: var(--text-secondary); margin-bottom: 2px; }
+.modal-row { display: flex; gap: 10px; align-items: center; }
+.modal-row input[type="number"] {
+  width: 64px; padding: 8px 10px; border: 1px solid var(--border);
+  border-radius: 8px; font-size: var(--font-md); text-align: center;
+  background: var(--bg);
+}
+.modal-row select {
+  flex: 1; padding: 8px 12px; border: 1px solid var(--border);
+  border-radius: 8px; font-size: var(--font-md); background: var(--bg);
+}
+.range-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.range-option {
+  padding: 6px 14px; border-radius: 99px; border: 1px solid var(--border);
+  font-size: var(--font-sm); cursor: pointer; background: var(--bg);
+  transition: all 0.2s;
+}
+.range-option.active {
+  background: var(--primary); color: #FFF; border-color: var(--primary);
+}
+/* Toggle switch */
+.toggle-row {
+  display: flex; justify-content: space-between; align-items: center;
+}
+.toggle-label { font-size: var(--font-sm); color: var(--text); }
+.toggle-switch {
+  position: relative; width: 48px; height: 28px;
+  background: var(--border); border-radius: 99px;
+  cursor: pointer; transition: background 0.3s;
+  flex-shrink: 0;
+}
+.toggle-switch.active { background: var(--primary); }
+.toggle-switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #FFF; transition: transform 0.3s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.toggle-switch.active::after { transform: translateX(20px); }
+.btn-reset {
+  padding: 10px 16px; border-radius: var(--radius-sm);
+  border: 1px solid var(--danger); background: #FFF;
+  color: var(--danger); font-size: var(--font-sm); cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-reset:active { background: #FDEDEC; }
+.btn-close {
+  padding: 12px; border-radius: var(--radius-sm);
+  border: none; background: var(--primary); color: #FFF;
+  font-size: var(--font-md); font-weight: 600; cursor: pointer;
+}
+
+/* ========== First-visit tooltip ========== */
+.guide-tooltip {
+  position: fixed; bottom: 160px; left: 50%; transform: translateX(-50%);
+  background: #2C3E50; color: #FFF; padding: 10px 20px;
+  border-radius: 99px; font-size: var(--font-sm); z-index: 50;
+  opacity: 0; transition: opacity 0.4s; pointer-events: none;
+  white-space: nowrap;
+}
+.guide-tooltip.show { opacity: 0.92; }
+.guide-tooltip::after {
+  content: ''; position: absolute; bottom: -6px; left: 50%;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 8px solid #2C3E50;
+}
+
+/* ========== Toast ========== */
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  background: #2C3E50; color: #FFF; padding: 10px 24px;
+  border-radius: 99px; font-size: var(--font-sm);
+  z-index: 200; opacity: 0; transition: opacity 0.3s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <!-- Header -->
+  <div class="header" id="header">
+    <div class="header-row">
+      <span class="header-date" id="dateDisplay"></span>
+      <button class="header-settings" id="btnSettings" title="设置">⚙️</button>
+    </div>
+    <div class="today-stats">
+      <div class="stat-item">新词 <strong id="newProgress">0/15</strong></div>
+      <div class="stat-item">复习 <strong id="reviewProgress">0/15</strong></div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressBar" style="width: 0%"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">已学 0 / 0 词</div>
+  </div>
+
+  <!-- Card -->
+  <div class="card-container" id="cardContainer">
+    <div class="word-card" id="wordCard">
+      <div class="card-inner" id="cardInner">
+        <!-- Front: word only -->
+        <div class="card-face card-front" id="cardFront">
+          <span class="card-badge badge-new" id="cardBadge">📖 新词</span>
+          <span class="card-rank" id="cardRank"></span>
+          <button class="btn-speak breathe" id="btnSpeakFront" title="朗读发音">🔊</button>
+          <div class="word-text" id="wordTextFront"></div>
+          <div class="word-phonetic" id="wordPhoneticFront"></div>
+          <div class="tap-hint" id="tapHint">👆 点击卡片查看释义</div>
+        </div>
+        <!-- Back: full info -->
+        <div class="card-face card-back" id="cardBack">
+          <span class="card-badge badge-new" id="cardBadgeBack">📖 新词</span>
+          <span class="card-rank" id="cardRankBack"></span>
+          <button class="btn-speak" id="btnSpeakBack" title="朗读发音">🔊</button>
+          <div class="word-text" id="wordTextBack"></div>
+          <div class="word-phonetic" id="wordPhonetic"></div>
+          <div class="word-meaning" id="wordMeaning"></div>
+          <div class="word-halcon" id="wordHalcon" style="display:none;"></div>
+          <div class="word-operators" id="wordOperators" style="display:none;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Complete Screen -->
+  <div class="complete-screen" id="completeScreen">
+    <div class="complete-icon">🎉</div>
+    <div class="complete-title">今日任务完成！</div>
+    <div class="complete-detail" id="completeDetail"></div>
+    <div style="font-size:13px;color:var(--text-secondary);margin-top:4px;">明天继续加油！💪</div>
+    <button class="btn-extra" id="btnExtraLearn" style="display:none;">📚 再学一组</button>
+  </div>
+
+  <!-- Buttons -->
+  <div class="btn-row" id="btnRow">
+    <button class="btn btn-unknown" id="btnUnknown">😐 不认识</button>
+    <button class="btn btn-known" id="btnKnown">✅ 认识</button>
+  </div>
+</div>
+
+<!-- Guide tooltip -->
+<div class="guide-tooltip" id="guideTooltip">👆 点击卡片查看释义</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-title">⚙️ 设置</div>
+    <div>
+      <div class="modal-label">每日新词数</div>
+      <input type="number" id="setDailyNew" min="5" max="50" value="15" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:var(--font-md);background:var(--bg);">
+    </div>
+    <div>
+      <div class="modal-label">每日复习数</div>
+      <input type="number" id="setDailyReview" min="5" max="50" value="15" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:var(--font-md);background:var(--bg);">
+    </div>
+    <div>
+      <div class="modal-label">单词范围（按词频排序）</div>
+      <div class="range-options" id="rangeOptions">
+        <span class="range-option" data-range="50">前50</span>
+        <span class="range-option" data-range="100">前100</span>
+        <span class="range-option" data-range="150">前150</span>
+        <span class="range-option active" data-range="200">前200</span>
+        <span class="range-option" data-range="271">全部</span>
+      </div>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">🔊 自动发音</span>
+      <div class="toggle-switch active" id="toggleAutoSpeak"></div>
+    </div>
+    <button class="btn-reset" id="btnReset">🗑️ 重置学习进度</button>
+    <button class="btn-close" id="btnCloseSettings">关闭</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ==================== WORD DATA ==================== -->
+<script>
+// 自动生成的Halcon算子单词数据（词频≥2，共271词）
+const WORD_DATA = [
+  {word:"model",phonetic:"/ˈmɒdl/",meaning:"模型",halconMeaning:"用于匹配或分类的预训练模板/网络",operators:["create_shape_model","create_shape_model_xld","create_scaled_shape_model","create_scaled_shape_model_xld","create_aniso_shape_model"],frequency:181,rank:1},
+  {word:"class",phonetic:"/klæs/",meaning:"分类",halconMeaning:"机器学习中的分类器类别",operators:["read_ocr_class_mlp","write_ocr_class_mlp","trainf_ocr_class_mlp","do_ocr_single_class_mlp","do_ocr_multi_class_mlp"],frequency:92,rank:2},
+  {word:"tuple",phonetic:"/ˈtjuːpl/",meaning:"元组",halconMeaning:"Halcon的基本数据类型，可存储数值/字符串数组",operators:["read_tuple","write_tuple","tuple_gen_const","tuple_gen_sequence","tuple_rand"],frequency:88,rank:3},
+  {word:"object",phonetic:"/ˈɒbdʒɪkt/",meaning:"对象",halconMeaning:"Halcon中的数据结构实例，如图像/区域/XLD/3D模型",operators:["xyz_to_object_model_3d","object_model_3d_to_xyz","read_object_model_3d","write_object_model_3d","visualize_object_model_3d"],frequency:60,rank:4},
+  {word:"clear",phonetic:"/klɪr/",meaning:"清除",halconMeaning:"释放内存中的对象/模型",operators:["dev_clear_window","clear_shape_model","clear_all_shape_models","clear_ncc_model","clear_all_ncc_models"],frequency:57,rank:5},
+  {word:"image",phonetic:"/ˈɪmɪdʒ/",meaning:"图像",halconMeaning:"Halcon中最基本的数据类型，表示一幅灰度/彩色图像",operators:["read_image","write_image","get_image_size","get_image_type","get_image_time"],frequency:57,rank:6},
+  {word:"region",phonetic:"/ˈriːdʒən/",meaning:"区域",halconMeaning:"图像中的连通像素集合，分割后的基本对象",operators:["read_region","write_region","serialize_region","deserialize_region","region_to_bin"],frequency:55,rank:7},
+  {word:"create",phonetic:"/kriˈeɪt/",meaning:"创建",halconMeaning:"构造一个数据结构、模型或对象",operators:["create_shape_model","create_shape_model_xld","create_scaled_shape_model","create_scaled_shape_model_xld","create_aniso_shape_model"],frequency:49,rank:8},
+  {word:"param",phonetic:"/pəˈræm/",meaning:"参数",halconMeaning:"控制算法行为的配置值",operators:["set_window_param","get_window_param","set_shape_model_param","set_ncc_model_param","set_deformable_model_param"],frequency:48,rank:9},
+  {word:"shape",phonetic:"/ʃeɪp/",meaning:"形状",halconMeaning:"区域的几何形态特征，常用于匹配和筛选",operators:["gray_opening_shape","gray_closing_shape","gray_erosion_shape","gray_dilation_shape","fill_up_shape"],frequency:40,rank:10},
+  {word:"read",phonetic:"/riːd/",meaning:"读取",halconMeaning:"从文件或设备加载数据",operators:["read_image","read_region","read_tuple","read_string","read_contour_xld"],frequency:30,rank:11},
+  {word:"write",phonetic:"/raɪt/",meaning:"写入",halconMeaning:"将数据保存到文件",operators:["write_image","write_region","write_tuple","write_string","write_contour_xld"],frequency:30,rank:12},
+  {word:"params",phonetic:"/ˈpærəmz/",meaning:"参数(复数)",halconMeaning:"获取模型的完整参数列表",operators:["get_shape_model_params","determine_shape_model_params","get_ncc_model_params","get_deformable_model_params","get_local_deformable_model_params"],frequency:25,rank:13},
+  {word:"code",phonetic:"/koʊd/",meaning:"编码/条码",halconMeaning:"一维/二维码的编码与识别",operators:["create_bar_code_model","find_bar_code","get_bar_code_object","get_bar_code_result","get_bar_code_param"],frequency:25,rank:14},
+  {word:"metrology",phonetic:"/mɪˈtrɒlədʒi/",meaning:"计量",halconMeaning:"精密几何测量系统",operators:["create_metrology_model","set_metrology_model_param","get_metrology_model_param","set_metrology_object_param","get_metrology_object_param"],frequency:25,rank:15},
+  {word:"data",phonetic:"/ˈdeɪtə/",meaning:"数据",halconMeaning:"标定/通信/序列化中传递的数据",operators:["send_data","receive_data","create_calib_data","set_calib_data_cam_param","set_calib_data_observ_points"],frequency:24,rank:16},
+  {word:"contour",phonetic:"/ˈkɒntʊr/",meaning:"轮廓",halconMeaning:"XLD轮廓，亚像素精度的边缘表示",operators:["read_contour_xld","write_contour_xld","gen_region_contour_xld","get_region_contour","gen_contour_polygon_xld"],frequency:23,rank:17},
+  {word:"gray",phonetic:"/ɡreɪ/",meaning:"灰度",halconMeaning:"图像的亮度信息，0=黑 255=白",operators:["gray_opening_shape","gray_closing_shape","gray_opening_rect","gray_closing_rect","gray_erosion_shape"],frequency:23,rank:18},
+  {word:"trans",phonetic:"/træns/",meaning:"变换",halconMeaning:"图像或坐标的转换操作",operators:["linear_trans_color","trans_from_rgb","trans_to_rgb","lut_trans","affine_trans_image"],frequency:23,rank:19},
+  {word:"find",phonetic:"/faɪnd/",meaning:"查找",halconMeaning:"在图像中搜索匹配的目标",operators:["find_shape_model","find_shape_models","find_scaled_shape_model","find_scaled_shape_models","find_aniso_shape_model"],frequency:23,rank:20},
+  {word:"select",phonetic:"/sɪˈlekt/",meaning:"选择",halconMeaning:"根据几何/灰度条件筛选区域或轮廓",operators:["select_shape","select_shape_std","select_shape_proto","select_region","select_region_point"],frequency:20,rank:21},
+  {word:"contours",phonetic:"/ˈkɒntʊrz/",meaning:"轮廓(复数)",halconMeaning:"XLD轮廓集合的处理",operators:["gen_contours_skeleton_xld","select_contours_xld","split_contours_xld","union_contours_xld","union_collinear_contours_xld"],frequency:20,rank:22},
+  {word:"descriptor",phonetic:"/dɪˈskrɪptər/",meaning:"描述子",halconMeaning:"用于描述图像局部特征的数值向量",operators:["create_descriptor_model","find_descriptor_model","get_descriptor_model_params","set_descriptor_model_param","get_descriptor_model_origin"],frequency:19,rank:23},
+  {word:"measure",phonetic:"/ˈmeʒər/",meaning:"测量",halconMeaning:"对图像中的几何特征进行精密测量",operators:["measure_profile_sheet_of_light","add_metrology_object_circle_measure","add_metrology_object_ellipse_measure","add_metrology_object_line_measure","add_metrology_object_rectangle2_measure"],frequency:19,rank:24},
+  {word:"deformable",phonetic:"/dɪˈfɔːrməbl/",meaning:"可变形",halconMeaning:"允许形状在一定范围内变化的匹配方法",operators:["create_deformable_model","create_deformable_model_xld","find_deformable_model","find_deformable_models","get_deformable_model_params"],frequency:18,rank:25},
+  {word:"distance",phonetic:"/ˈdɪstəns/",meaning:"距离",halconMeaning:"点/线/区域之间的空间度量",operators:["distance_transform","distance_contours_xld","distance_pc","distance_cc","distance_cc_min"],frequency:17,rank:26},
+  {word:"moments",phonetic:"/ˈmoʊmənts/",meaning:"矩",halconMeaning:"描述区域形状特征的统计量（面积/重心/惯性矩等）",operators:["moments_region_2nd","moments_region_2nd_invar","moments_region_2nd_rel_invar","moments_region_3rd","moments_region_central"],frequency:15,rank:27},
+  {word:"training",phonetic:"/ˈtreɪnɪŋ/",meaning:"训练",halconMeaning:"使用标注数据优化分类器/OCR模型参数",operators:["create_training_data_code_2d_model","train_data_code_2d_model","train_variation_model","trainf_ocr_class_mlp","train_class_mlp"],frequency:14,rank:28},
+  {word:"calibrate",phonetic:"/ˈkælɪbreɪt/",meaning:"标定",halconMeaning:"确定相机内外参数的过程",operators:["calibrate_cameras","calibrate_hand_eye","camera_calibration","camera_calibration_calibrate_3d","camera_calibration_calibrate"],frequency:14,rank:29},
+  {word:"open",phonetic:"/ˈoʊpən/",meaning:"打开",halconMeaning:"创建窗口/文件/连接",operators:["dev_open_window","open_file","open_window","open_textwindow","open_socket_accept"],frequency:13,rank:30},
+  {word:"close",phonetic:"/kloʊz/",meaning:"关闭",halconMeaning:"销毁窗口/文件/连接/释放资源",operators:["dev_close_window","close_file","close_window","close_textwindow","close_socket"],frequency:13,rank:31},
+  {word:"surface",phonetic:"/ˈsɜːrfɪs/",meaning:"曲面/表面",halconMeaning:"物体的三维表面模型",operators:["create_surface_model","find_surface_model","find_surface_models","get_surface_model_params","set_surface_model_param"],frequency:12,rank:32},
+  {word:"file",phonetic:"/faɪl/",meaning:"文件",halconMeaning:"磁盘文件的读写操作",operators:["open_file","close_file","fwrite_string","fread_string","file_exists"],frequency:12,rank:33},
+  {word:"variation",phonetic:"/ˌveriˈeɪʃn/",meaning:"变化/偏差",halconMeaning:"与参考模式的偏差检测（缺陷检测）",operators:["create_variation_model","train_variation_model","prepare_variation_model","compare_variation_model","get_variation_model"],frequency:12,rank:34},
+  {word:"inspection",phonetic:"/ɪnˈspekʃn/",meaning:"检查/检测",halconMeaning:"产品外观缺陷/纹理/胶路的自动化检测",operators:["create_texture_inspection_model","train_texture_inspection_model","apply_texture_inspection_model","create_bead_inspection_model","train_bead_inspection_model"],frequency:12,rank:35},
+  {word:"texture",phonetic:"/ˈtekstʃər/",meaning:"纹理",halconMeaning:"图像中的重复结构模式，用于缺陷检测",operators:["texture_laws","create_texture_inspection_model","train_texture_inspection_model","apply_texture_inspection_model","get_texture_inspection_model_params"],frequency:12,rank:36},
+  {word:"window",phonetic:"/ˈwɪndoʊ/",meaning:"窗口",halconMeaning:"Halcon图形显示窗口",operators:["dev_open_window","dev_close_window","dev_set_window","open_window","close_window"],frequency:12,rank:37},
+  {word:"calib",phonetic:"/ˈkælɪb/",meaning:"标定(缩写)",halconMeaning:"相机标定相关的数据/描述符",operators:["create_planar_calib_deformable_model","create_calib_data","set_calib_data_cam_param","set_calib_data_observ_points","get_calib_data"],frequency:12,rank:38},
+  {word:"camera",phonetic:"/ˈkæmərə/",meaning:"相机",halconMeaning:"图像采集设备的光学与几何模型",operators:["create_camera_setup","create_camera_setup_cam","set_camera_setup_cam_param","get_camera_setup_cam_param","clear_camera_setup"],frequency:11,rank:39},
+  {word:"pose",phonetic:"/poʊz/",meaning:"位姿",halconMeaning:"物体在三维空间中的位置(xyz)和姿态(旋转)",operators:["create_pose","read_pose","write_pose","set_pose_param","get_pose_param"],frequency:11,rank:40},
+  {word:"serialize",phonetic:"/ˈsɪəriəlaɪz/",meaning:"序列化",halconMeaning:"将对象转换为可存储/传输的字节流",operators:["serialize_region","deserialize_region","serialize_xld","deserialize_xld","serialize_image"],frequency:11,rank:41},
+  {word:"crop",phonetic:"/krɒp/",meaning:"裁剪",halconMeaning:"提取图像或区域中感兴趣的部分",operators:["crop_domain","crop_domain_rel","crop_part","crop_rectangle1","crop_contours_xld"],frequency:11,rank:42},
+  {word:"template",phonetic:"/ˈtempleɪt/",meaning:"模板",halconMeaning:"用于灰度匹配的预定义图像模式",operators:["create_template","create_template_rot","adapt_template","best_match","best_match_rot"],frequency:11,rank:43},
+  {word:"match",phonetic:"/mætʃ/",meaning:"匹配",halconMeaning:"在图像中定位模板/形状的过程",operators:["best_match","best_match_rot","best_match_mg","fast_match","exhausted_match"],frequency:11,rank:44},
+  {word:"calibration",phonetic:"/ˌkælɪˈbreɪʃn/",meaning:"标定(名词)",halconMeaning:"相机/手眼标定的完整流程",operators:["camera_calibration","binocular_calibration","radial_distortion_self_calibration","self_calibration","stationary_camera_self_calibration"],frequency:10,rank:45},
+  {word:"filter",phonetic:"/ˈfɪltər/",meaning:"滤波",halconMeaning:"对图像进行卷积滤波，平滑/增强/检测边缘",operators:["gauss_filter","mean_image","median_image","smooth_image","binomial_filter"],frequency:10,rank:46},
+  {word:"component",phonetic:"/kəmˈpoʊnənt/",meaning:"组件",halconMeaning:"复合匹配模型中的子部件",operators:["create_component_model","find_component_model","train_model_components","get_component_model_params","get_component_model_relations"],frequency:10,rank:47},
+  {word:"binocular",phonetic:"/baɪˈnɒkjʊlər/",meaning:"双目",halconMeaning:"使用两个相机进行立体视觉",operators:["binocular_calibration","binocular_disparity","binocular_distance","gen_binocular_proj_rectification","gen_binocular_rectification_map"],frequency:10,rank:48},
+  {word:"identity",phonetic:"/aɪˈdentəti/",meaning:"单位矩阵",halconMeaning:"不产生任何变化的变换矩阵（对角线为1）",operators:["hom_mat2d_identity","hom_mat3d_identity"],frequency:10,rank:49},
+  {word:"sample",phonetic:"/ˈsæmpl/",meaning:"样本",halconMeaning:"用于训练分类器的数据实例",operators:["add_sample_class_mlp","add_samples_image_class_mlp","add_samples_region_class_mlp","add_sample_class_svm","add_sample_class_gmm"],frequency:10,rank:50},
+  {word:"noise",phonetic:"/nɔɪz/",meaning:"噪声",halconMeaning:"图像中的随机干扰信号",operators:["add_noise_distribution","add_noise_white","add_noise_white_contour_xld","spatter_noise","estimate_noise"],frequency:9,rank:51},
+  {word:"segmentation",phonetic:"/ˌseɡmenˈteɪʃn/",meaning:"分割",halconMeaning:"将图像划分为不同区域/实例",operators:["apply_dl_segmentation","apply_dl_instance_segmentation","segment_object_model_3d"],frequency:9,rank:52},
+  {word:"stereo",phonetic:"/ˈsterioʊ/",meaning:"立体",halconMeaning:"双目/多目视觉的立体感知",operators:["depth_from_stereo","photometric_stereo"],frequency:9,rank:53},
+  {word:"detection",phonetic:"/dɪˈtekʃn/",meaning:"检测",halconMeaning:"在图像中发现目标物体",operators:["apply_dl_detection","apply_dl_anomaly_detection","detect_corners_xld"],frequency:9,rank:54},
+  {word:"matrix",phonetic:"/ˈmeɪtrɪks/",meaning:"矩阵",halconMeaning:"数学变换矩阵（2D/3D齐次坐标）",operators:["hom_mat2d_identity","hom_mat2d_translate","hom_mat2d_rotate","hom_mat3d_identity","hom_mat3d_translate"],frequency:9,rank:55},
+  {word:"edge",phonetic:"/edʒ/",meaning:"边缘",halconMeaning:"图像中灰度剧烈变化的位置",operators:["edges_image","edges_sub_pix","edges_color","close_edges","close_edges_length"],frequency:9,rank:56},
+  {word:"union",phonetic:"/ˈjuːniən/",meaning:"合并/并集",halconMeaning:"将多个区域或轮廓合并为一个",operators:["union1","union2","union_contours_xld","union_collinear_contours_xld","union_cocircular_contours_xld"],frequency:9,rank:57},
+  {word:"difference",phonetic:"/ˈdɪfrəns/",meaning:"差集",halconMeaning:"从一个区域减去另一个区域",operators:["difference","symm_difference"],frequency:9,rank:58},
+  {word:"intersection",phonetic:"/ˌɪntərˈsekʃn/",meaning:"交集",halconMeaning:"两个区域/几何对象的公共部分",operators:["intersection","intersection_line_circle","intersection_circles","intersection_segment_line","intersection_segments"],frequency:9,rank:59},
+  {word:"orientation",phonetic:"/ˌɔːriənˈteɪʃn/",meaning:"方向",halconMeaning:"区域/轮廓的主轴角度",operators:["orientation_region","orientation_xld","text_line_orientation","line_orientation","edge_orientation"],frequency:9,rank:60},
+  {word:"polar",phonetic:"/ˈpoʊlər/",meaning:"极坐标",halconMeaning:"使用角度和半径的坐标系统",operators:["polar_trans_image","polar_trans_image_ext","polar_trans_image_inv","polar_trans_contour_xld","polar_trans_region"],frequency:9,rank:61},
+  {word:"depth",phonetic:"/depθ/",meaning:"深度",halconMeaning:"物体到相机的距离信息",operators:["depth_from_focus","depth_from_stereo"],frequency:8,rank:62},
+  {word:"morphology",phonetic:"/mɔːrˈfɒlədʒi/",meaning:"形态学",halconMeaning:"基于形状的图像处理（膨胀/腐蚀/开闭运算）",operators:["dilation_circle","erosion_circle","opening_circle","closing_circle","dilation_rectangle1"],frequency:8,rank:63},
+  {word:"split",phonetic:"/splɪt/",meaning:"拆分",halconMeaning:"将整体分解成组成部分",operators:["split_contours_xld","split_skeleton_region","split_skeleton_lines","split_dl_dataset","tuple_split"],frequency:8,rank:64},
+  {word:"connection",phonetic:"/kəˈnekʃn/",meaning:"连通",halconMeaning:"将区域分解为连通分量（每个独立区域一个对象）",operators:["connection","connection_object_model_3d","connect_and_holes"],frequency:8,rank:65},
+  {word:"skeleton",phonetic:"/ˈskelɪtn/",meaning:"骨架",halconMeaning:"区域的中心线/中轴表示",operators:["skeleton","gray_skeleton","gen_contours_skeleton_xld","junctions_skeleton","pruning"],frequency:8,rank:66},
+  {word:"distortion",phonetic:"/dɪˈstɔːrʃn/",meaning:"畸变",halconMeaning:"镜头引起的图像几何失真（径向/切向）",operators:["gen_radial_distortion_map","change_radial_distortion_cam_par","change_radial_distortion_image","change_radial_distortion_contours_xld","radial_distortion_self_calibration"],frequency:8,rank:67},
+  {word:"plane",phonetic:"/pleɪn/",meaning:"平面",halconMeaning:"三维空间中的二维平面",operators:["gen_plane_object_model_3d","contour_to_world_plane_xld","image_points_to_world_plane","gen_image_to_world_plane_map","intersection_plane_object_model_3d"],frequency:7,rank:68},
+  {word:"feature",phonetic:"/ˈfiːtʃər/",meaning:"特征",halconMeaning:"描述图像/区域属性的数值",operators:["region_features","gray_features","cooc_feature_image","cooc_feature_matrix","runlength_features"],frequency:7,rank:69},
+  {word:"transform",phonetic:"/trænsˈfɔːrm/",meaning:"变换",halconMeaning:"坐标/图像的几何变换",operators:["affine_trans_image","projective_trans_image","polar_trans_image","distance_transform","shape_trans"],frequency:7,rank:70},
+  {word:"center",phonetic:"/ˈsentər/",meaning:"中心",halconMeaning:"区域的重心/几何中心",operators:["area_center","area_center_gray","area_center_xld","area_center_points_xld","inner_circle"],frequency:7,rank:71},
+  {word:"gauss",phonetic:"/ɡaʊs/",meaning:"高斯",halconMeaning:"经典的平滑/导数/边缘检测算法",operators:["gauss_filter","derivate_gauss","diff_of_gauss","laplace_of_gauss","lines_gauss"],frequency:7,rank:72},
+  {word:"lines",phonetic:"/laɪnz/",meaning:"线条",halconMeaning:"提取图像中的直线/曲线结构",operators:["lines_gauss","lines_facet","lines_color","split_skeleton_lines","intersect_lines_of_sight"],frequency:7,rank:73},
+  {word:"radial",phonetic:"/ˈreɪdiəl/",meaning:"径向",halconMeaning:"沿镜头半径方向的畸变",operators:["gen_radial_distortion_map","change_radial_distortion_cam_par","change_radial_distortion_image","change_radial_distortion_contours_xld","radial_distortion_self_calibration"],frequency:7,rank:74},
+  {word:"boundary",phonetic:"/ˈbaʊndri/",meaning:"边界",halconMeaning:"区域的外围像素/轮廓",operators:["boundary","boundary_gauss"],frequency:7,rank:75},
+  {word:"lens",phonetic:"/lenz/",meaning:"镜头",halconMeaning:"相机的光学镜头畸变校正",operators:["change_radial_distortion_cam_par","change_radial_distortion_image","gen_radial_distortion_map"],frequency:7,rank:76},
+  {word:"fundamental",phonetic:"/ˌfʌndəˈmentl/",meaning:"基本矩阵",halconMeaning:"对极几何中的基本矩阵F，关联两视图中的对应点",operators:["essential_to_fundamental_matrix","rel_pose_to_fundamental_matrix","reconstruct_3d_from_fundamental_matrix"],frequency:7,rank:77},
+  {word:"essential",phonetic:"/ɪˈsenʃl/",meaning:"本质矩阵",halconMeaning:"归一化相机坐标下的对极几何矩阵E",operators:["essential_to_fundamental_matrix"],frequency:7,rank:78},
+  {word:"projective",phonetic:"/prəˈdʒektɪv/",meaning:"投影",halconMeaning:"透视投影变换（非平行投影）",operators:["projective_trans_image","projective_trans_region","projective_trans_contour_xld","projective_trans_object_model_3d","gen_binocular_proj_rectification"],frequency:7,rank:79},
+  {word:"spatter",phonetic:"/ˈspætər/",meaning:"飞溅噪声",halconMeaning:"模拟液体飞溅状的随机噪声",operators:["spatter_noise"],frequency:6,rank:80},
+  {word:"bead",phonetic:"/biːd/",meaning:"胶路",halconMeaning:"粘合/密封胶条的视觉检测",operators:["create_bead_inspection_model","train_bead_inspection_model","apply_bead_inspection_model","get_bead_inspection_model_params","set_bead_inspection_model_param"],frequency:6,rank:81},
+  {word:"apply",phonetic:"/əˈplaɪ/",meaning:"应用/推理",halconMeaning:"使用已训练的模型进行推理",operators:["apply_dl_model","apply_dl_classifier","apply_dl_ocr","apply_dl_segmentation","apply_metrology_model"],frequency:6,rank:82},
+  {word:"rectification",phonetic:"/ˌrektɪfɪˈkeɪʃn/",meaning:"校正/整流",halconMeaning:"使立体图像对极线对齐的变换",operators:["gen_binocular_proj_rectification","gen_binocular_rectification_map"],frequency:6,rank:83},
+  {word:"anomaly",phonetic:"/əˈnɒməli/",meaning:"异常",halconMeaning:"不符合正常模式/分布的样本",operators:["apply_dl_anomaly_detection"],frequency:6,rank:84},
+  {word:"circle",phonetic:"/ˈsɜːrkl/",meaning:"圆形",halconMeaning:"圆形结构元素/区域（形态学操作的基础形状）",operators:["gen_circle","dilation_circle","erosion_circle","opening_circle","closing_circle"],frequency:6,rank:85},
+  {word:"dilation",phonetic:"/daɪˈleɪʃn/",meaning:"膨胀",halconMeaning:"扩大区域边界，填补缝隙和孔洞",operators:["dilation_circle","dilation_rectangle1","dilation_golay","dilation_seq","dilation1"],frequency:6,rank:86},
+  {word:"erosion",phonetic:"/ɪˈroʊʒn/",meaning:"腐蚀",halconMeaning:"缩小区域边界，去除细小结构",operators:["erosion_circle","erosion_rectangle1","erosion_golay","erosion_seq","erosion1"],frequency:6,rank:87},
+  {word:"opening",phonetic:"/ˈoʊpnɪŋ/",meaning:"开运算",halconMeaning:"先腐蚀后膨胀，去除小噪点、断开窄连接",operators:["opening_circle","opening_rectangle1","opening_golay","opening_seq","gray_opening_shape"],frequency:6,rank:88},
+  {word:"closing",phonetic:"/ˈkloʊzɪŋ/",meaning:"闭运算",halconMeaning:"先膨胀后腐蚀，填充小孔洞、连接邻近区域",operators:["closing_circle","closing_rectangle1","closing_golay","closing_seq","gray_closing_shape"],frequency:6,rank:89},
+  {word:"rectangle",phonetic:"/ˈrektæŋɡl/",meaning:"矩形",halconMeaning:"矩形结构元素/ROI（水平和旋转两种）",operators:["gen_rectangle1","gen_rectangle2","smallest_rectangle1","smallest_rectangle2","erosion_rectangle1"],frequency:6,rank:90},
+  {word:"segment",phonetic:"/ˈseɡmənt/",meaning:"分割/分段",halconMeaning:"将轮廓/点云分解为几何基元",operators:["segment_contours_xld","segment_object_model_3d","segment_characters","intersection_segment_line","intersection_segments"],frequency:6,rank:91},
+  {word:"mean",phonetic:"/miːn/",meaning:"均值",halconMeaning:"均值滤波/均值计算/区域生长均值",operators:["mean_image","mean_n","mean_sp","regiongrowing_mean","gen_mean_filter"],frequency:6,rank:92},
+  {word:"median",phonetic:"/ˈmiːdiən/",meaning:"中值",halconMeaning:"中值滤波，有效去除椒盐噪声",operators:["median_image","median_separate","median_weighted","median_rect","tuple_median"],frequency:6,rank:93},
+  {word:"phase",phonetic:"/feɪz/",meaning:"相位",halconMeaning:"频域变换后的角度分量",operators:["phase_deg","phase_rad","unwrap_phase","unwrap2_phase"],frequency:6,rank:94},
+  {word:"corner",phonetic:"/ˈkɔːrnər/",meaning:"角点",halconMeaning:"图像中亮度变化剧烈的特征点",operators:["corner_response","points_harris","detect_corners_xld"],frequency:6,rank:95},
+  {word:"quaternion",phonetic:"/kwəˈtɜːrniən/",meaning:"四元数",halconMeaning:"用于表示/插值三维旋转的数学工具",operators:["dual_quaternion_compose","quat_to_pose","pose_to_quat","quat_compose","quat_interpolate"],frequency:6,rank:96},
+  {word:"disparity",phonetic:"/dɪˈspærəti/",meaning:"视差",halconMeaning:"同一物点在左右视图中的像素位置差",operators:["binocular_disparity","disparity_to_distance","disparity_to_point_3d"],frequency:6,rank:97},
+  {word:"photometric",phonetic:"/ˌfoʊtəˈmetrɪk/",meaning:"光度",halconMeaning:"利用光照/反射信息进行三维重建",operators:["photometric_stereo","cooc_feature_matrix","cooc_feature_image"],frequency:6,rank:98},
+  {word:"affine",phonetic:"/əˈfaɪn/",meaning:"仿射",halconMeaning:"保持平行关系的变换（平移+旋转+缩放+剪切）",operators:["affine_trans_image","affine_trans_image_size","affine_trans_region","affine_trans_contour_xld","affine_trans_object_model_3d"],frequency:6,rank:99},
+  {word:"rigid",phonetic:"/ˈrɪdʒɪd/",meaning:"刚体",halconMeaning:"保持距离和角度的变换（仅平移+旋转）",operators:["vector_angle_to_rigid","rigid_trans_object_model_3d"],frequency:6,rank:100},
+  {word:"bar",phonetic:"/bɑːr/",meaning:"条码",halconMeaning:"一维条形码的识别",operators:["create_bar_code_model","find_bar_code","get_bar_code_object","get_bar_code_result","get_bar_code_param"],frequency:5,rank:101},
+  {word:"sheet",phonetic:"/ʃiːt/",meaning:"光平面",halconMeaning:"线结构光的三维测量",operators:["create_sheet_of_light_model","set_sheet_of_light_param","get_sheet_of_light_param","measure_profile_sheet_of_light","clear_sheet_of_light_model"],frequency:5,rank:102},
+  {word:"light",phonetic:"/laɪt/",meaning:"光线/光",halconMeaning:"结构光三维扫描",operators:["create_sheet_of_light_model","set_sheet_of_light_param","get_sheet_of_light_param","measure_profile_sheet_of_light","calibrate_sheet_of_light"],frequency:5,rank:103},
+  {word:"smooth",phonetic:"/smuːð/",meaning:"平滑",halconMeaning:"减少噪声/锯齿，使轮廓/曲面更光顺",operators:["smooth_image","smooth_contours_xld","smooth_object_model_3d","anisotropic_diffusion","gauss_filter"],frequency:5,rank:104},
+  {word:"coordinate",phonetic:"/koʊˈɔːrdɪneɪt/",meaning:"坐标",halconMeaning:"空间位置的数值表示",operators:["polar_trans_image","polar_trans_image_inv","projective_trans_image","image_points_to_world_plane","contour_to_world_plane_xld"],frequency:5,rank:105},
+  {word:"convex",phonetic:"/ˈkɒnveks/",meaning:"凸的/凸包",halconMeaning:"包含区域所有点的最小凸集",operators:["convex_hull_object_model_3d","get_region_convex","convexity"],frequency:5,rank:106},
+  {word:"channel",phonetic:"/ˈtʃænl/",meaning:"通道",halconMeaning:"多光谱/彩色图像的一个颜色分量",operators:["access_channel","append_channel","channels_to_image","image_to_channels","compose3"],frequency:5,rank:107},
+  {word:"zoom",phonetic:"/zuːm/",meaning:"缩放",halconMeaning:"改变图像尺寸/分辨率",operators:["zoom_image_factor","zoom_image_size"],frequency:5,rank:108},
+  {word:"mirror",phonetic:"/ˈmɪrər/",meaning:"镜像",halconMeaning:"关于水平/垂直轴的反射变换",operators:["mirror_image"],frequency:5,rank:109},
+  {word:"rotate",phonetic:"/ˈroʊteɪt/",meaning:"旋转",halconMeaning:"围绕给定点/轴转动图像或坐标",operators:["rotate_image","hom_mat2d_rotate","hom_mat3d_rotate"],frequency:5,rank:110},
+  {word:"scale",phonetic:"/skeɪl/",meaning:"缩放",halconMeaning:"改变图像灰度范围或几何尺寸",operators:["scale_image","scale_image_max","zoom_image_factor","hom_mat2d_scale","hom_mat3d_scale"],frequency:5,rank:111},
+  {word:"fill",phonetic:"/fɪl/",meaning:"填充",halconMeaning:"补全区域内部的孔洞/空隙",operators:["fill_up","fill_up_shape"],frequency:5,rank:112},
+  {word:"sort",phonetic:"/sɔːrt/",meaning:"排序",halconMeaning:"按指定顺序排列区域/轮廓/字符",operators:["sort_region","sort_contours_xld","sort_characters","tuple_sort","tuple_sort_index"],frequency:5,rank:113},
+  {word:"domain",phonetic:"/doʊˈmeɪn/",meaning:"定义域",halconMeaning:"图像中有效的处理区域（ROI缩小后）",operators:["crop_domain","crop_domain_rel","reduce_domain","full_domain","change_domain"],frequency:5,rank:114},
+  {word:"compose",phonetic:"/kəmˈpoʊz/",meaning:"组合/合成",halconMeaning:"多通道合成/变换矩阵合并",operators:["compose2","compose3","compose4","hom_mat2d_compose","hom_mat3d_compose"],frequency:5,rank:115},
+  {word:"decompose",phonetic:"/ˌdiːkəmˈpoʊz/",meaning:"分解",halconMeaning:"多通道图像拆分为独立通道",operators:["decompose2","decompose3","decompose4"],frequency:5,rank:116},
+  {word:"text",phonetic:"/tekst/",meaning:"文字/文本",halconMeaning:"图像中的文字检测与识别",operators:["find_text","text_line_orientation","text_line_slant","open_textwindow","close_textwindow"],frequency:5,rank:117},
+  {word:"evaluate",phonetic:"/ɪˈvæljueɪt/",meaning:"评估",halconMeaning:"测试分类/检测模型的性能指标",operators:["evaluate_class_mlp","evaluate_class_svm","evaluate_class_gmm","evaluate_class_knn","evaluate_class_lut"],frequency:5,rank:118},
+  {word:"cooc",phonetic:"/kuːˈɒk/",meaning:"共生矩阵",halconMeaning:"灰度共生矩阵(GLCM)，描述纹理的统计特征",operators:["cooc_feature_image","cooc_feature_matrix","gen_cooc_matrix"],frequency:5,rank:119},
+  {word:"optical",phonetic:"/ˈɒptɪkl/",meaning:"光学/光流",halconMeaning:"光流法估计图像序列的运动",operators:["optical_flow_mg","optical_flow_scale"],frequency:5,rank:120},
+  {word:"flow",phonetic:"/floʊ/",meaning:"光流",halconMeaning:"图像序列中像素运动的估计",operators:["optical_flow_mg","optical_flow_scale"],frequency:5,rank:121},
+  {word:"mosaic",phonetic:"/moʊˈzeɪɪk/",meaning:"拼接",halconMeaning:"多张图像合成为一张全景图",operators:["bundle_adjust_mosaics","bundle_adjust_mosaics_multi","gen_spherical_mosaic"],frequency:5,rank:122},
+  {word:"fuzzy",phonetic:"/ˈfʌzi/",meaning:"模糊测量",halconMeaning:"使用模糊隶属度函数进行鲁棒边缘测量",operators:["fuzzy_measure_pairs","fuzzy_measure_pos","fuzzy_measure_pairing","reset_fuzzy_measure","set_fuzzy_measure"],frequency:5,rank:123},
+  {word:"projection",phonetic:"/prəˈdʒekʃn/",meaning:"投影",halconMeaning:"沿测量矩形投影灰度值以检测边缘",operators:["measure_projection","measure_thresh"],frequency:5,rank:124},
+  {word:"serialized",phonetic:"/ˈsɪəriəlaɪzd/",meaning:"序列化数据",halconMeaning:"已序列化为字节流的Halcon对象",operators:["read_serialized_item","write_serialized_item","send_serialized_item","receive_serialized_item"],frequency:5,rank:125},
+  {word:"socket",phonetic:"/ˈsɒkɪt/",meaning:"套接字",halconMeaning:"TCP/UDP网络通信端点",operators:["open_socket_accept","open_socket_connect","close_socket","send_data","receive_data"],frequency:5,rank:126},
+  {word:"deviation",phonetic:"/ˌdiːviˈeɪʃn/",meaning:"偏差",halconMeaning:"灰度值与均值的偏离程度/标准差",operators:["deviation_image","tuple_deviation"],frequency:5,rank:127},
+  {word:"entropy",phonetic:"/ˈentrəpi/",meaning:"熵",halconMeaning:"图像灰度的混乱/复杂程度度量",operators:["entropy_image"],frequency:5,rank:128},
+  {word:"compactness",phonetic:"/kəmˈpæktnəs/",meaning:"紧凑度",halconMeaning:"形状接近圆形的程度（=周长²/(4π·面积)）",operators:["compactness","compactness_xld"],frequency:5,rank:129},
+  {word:"convexity",phonetic:"/kɒnˈveksɪti/",meaning:"凸性",halconMeaning:"区域接近凸形状的程度",operators:["convexity","convexity_xld","get_region_convex"],frequency:5,rank:130},
+  {word:"circularity",phonetic:"/sərkjʊˈlærɪti/",meaning:"圆度",halconMeaning:"区域接近正圆的度量",operators:["circularity","circularity_xld"],frequency:5,rank:131},
+  {word:"eccentricity",phonetic:"/ˌeksenˈtrɪsɪti/",meaning:"离心率",halconMeaning:"等效椭圆偏离圆的程度（0=圆,接近1=细长）",operators:["eccentricity","eccentricity_xld","elliptic_axis"],frequency:5,rank:132},
+  {word:"diameter",phonetic:"/daɪˈæmɪtər/",meaning:"直径",halconMeaning:"区域最大内切圆直径",operators:["diameter_region","diameter_xld","inner_circle"],frequency:5,rank:133},
+  {word:"elliptic",phonetic:"/ɪˈlɪptɪk/",meaning:"椭圆",halconMeaning:"区域的等效椭圆表示",operators:["elliptic_axis","elliptic_axis_gray","fit_ellipse_contour_xld","dist_ellipse_contour_xld","add_metrology_object_ellipse_measure"],frequency:5,rank:134},
+  {word:"axis",phonetic:"/ˈæksɪs/",meaning:"轴",halconMeaning:"等效椭圆的长轴/短轴",operators:["elliptic_axis","elliptic_axis_gray"],frequency:5,rank:135},
+  {word:"length",phonetic:"/leŋθ/",meaning:"长度",halconMeaning:"轮廓/线段的延伸距离",operators:["length_xld","close_edges_length","runlength_features","tuple_length"],frequency:5,rank:136},
+  {word:"area",phonetic:"/ˈeriə/",meaning:"面积",halconMeaning:"区域的像素总数",operators:["area_center","area_center_gray","area_holes","area_center_xld","area_object_model_3d"],frequency:5,rank:137},
+  {word:"display",phonetic:"/dɪˈspleɪ/",meaning:"显示",halconMeaning:"在图形窗口中可视化数据",operators:["dev_display"],frequency:5,rank:138},
+  {word:"count",phonetic:"/kaʊnt/",meaning:"计数",halconMeaning:"统计对象个数/运行时间",operators:["count_obj","count_seconds","contour_point_num_hl"],frequency:5,rank:139},
+  {word:"map",phonetic:"/mæp/",meaning:"映射",halconMeaning:"将一种表示转换为另一种（如畸变校正映射）",operators:["gen_radial_distortion_map","gen_binocular_rectification_map","gen_image_to_world_plane_map","map_image","map_pose_to_monocular_data"],frequency:5,rank:140},
+  {word:"adjust",phonetic:"/əˈdʒʌst/",meaning:"调整/平差",halconMeaning:"光束法平差优化拼接参数",operators:["bundle_adjust_mosaics","bundle_adjust_mosaics_multi"],frequency:5,rank:141},
+  {word:"bundle",phonetic:"/ˈbʌndl/",meaning:"光束法平差",halconMeaning:"同时优化多张图像相机参数的算法",operators:["bundle_adjust_mosaics","bundle_adjust_mosaics_multi"],frequency:5,rank:142},
+  {word:"reconstruction",phonetic:"/ˌriːkənˈstrʌkʃn/",meaning:"重建",halconMeaning:"从二维图像恢复三维结构",operators:["reconstruct_3d_from_fundamental_matrix","reconstruct_height"],frequency:4,rank:143},
+  {word:"diffusion",phonetic:"/dɪˈfjuːʒn/",meaning:"扩散",halconMeaning:"基于偏微分方程的图像去噪方法",operators:["anisotropic_diffusion","coherence_enhancing_diff"],frequency:4,rank:144},
+  {word:"anisotropic",phonetic:"/ˌænaɪsəˈtrɒpɪk/",meaning:"各向异性",halconMeaning:"方向相关的滤波特性（沿边缘方向保留、垂直于边缘方向平滑）",operators:["anisotropic_diffusion"],frequency:4,rank:145},
+  {word:"coherence",phonetic:"/koʊˈhɪrəns/",meaning:"相干性",halconMeaning:"图像局部结构的方向一致性度量",operators:["coherence_image","coherence_enhancing_diff"],frequency:4,rank:146},
+  {word:"histogram",phonetic:"/ˈhɪstəɡræm/",meaning:"直方图",halconMeaning:"灰度值的统计分布图",operators:["equ_histo_image","gray_histo","shape_histo_point","shape_histo_all"],frequency:4,rank:147},
+  {word:"equalize",phonetic:"/ˈiːkwəlaɪz/",meaning:"均衡化",halconMeaning:"拉伸直方图以增强图像对比度",operators:["equ_histo_image"],frequency:4,rank:148},
+  {word:"emphasize",phonetic:"/ˈemfəsaɪz/",meaning:"增强/锐化",halconMeaning:"强化图像高频细节，使边缘更清晰",operators:["emphasize"],frequency:4,rank:149},
+  {word:"illuminate",phonetic:"/ɪˈluːmɪneɪt/",meaning:"光照校正",halconMeaning:"校正图像的不均匀光照/阴影",operators:["illuminate"],frequency:4,rank:150},
+  {word:"binomial",phonetic:"/baɪˈnoʊmiəl/",meaning:"二项式滤波",halconMeaning:"基于二项式系数的近似高斯平滑",operators:["binomial_filter"],frequency:4,rank:151},
+  {word:"derivate",phonetic:"/ˈderɪveɪt/",meaning:"导数",halconMeaning:"图像灰度变化率的计算（用于边缘检测）",operators:["derivate_gauss"],frequency:4,rank:152},
+  {word:"laplace",phonetic:"/ləˈplɑːs/",meaning:"拉普拉斯",halconMeaning:"二阶导数算子，检测灰度变化最快的区域",operators:["laplace","laplace_of_gauss"],frequency:4,rank:153},
+  {word:"sobel",phonetic:"/ˈsoʊbəl/",meaning:"Sobel算子",halconMeaning:"经典一阶梯度边缘检测算子（3×3卷积核）",operators:["sobel_amp","sobel_dir"],frequency:4,rank:154},
+  {word:"prewitt",phonetic:"/ˈpruːɪt/",meaning:"Prewitt算子",halconMeaning:"基于差分的一阶边缘检测（与Sobel类似，核不同）",operators:["prewitt_amp"],frequency:4,rank:155},
+  {word:"roberts",phonetic:"/ˈrɒbərts/",meaning:"Roberts算子",halconMeaning:"基于对角方向差分的快速边缘检测",operators:["roberts"],frequency:4,rank:156},
+  {word:"highpass",phonetic:"/ˈhaɪpæs/",meaning:"高通滤波",halconMeaning:"保留高频（边缘）抑制低频（平滑区域）",operators:["highpass_image","gen_highpass"],frequency:4,rank:157},
+  {word:"lowpass",phonetic:"/ˈloʊpæs/",meaning:"低通滤波",halconMeaning:"保留低频抑制高频（去噪平滑）",operators:["gen_lowpass"],frequency:4,rank:158},
+  {word:"bandpass",phonetic:"/ˈbændpæs/",meaning:"带通滤波",halconMeaning:"保留特定频率范围的信号",operators:["bandpass_image","gen_bandpass","gen_bandfilter","gen_sin_bandpass"],frequency:4,rank:159},
+  {word:"curvature",phonetic:"/ˈkɜːrvətʃər/",meaning:"曲率",halconMeaning:"曲面/曲线偏离平直的程度",operators:["gen_principal_curvature"],frequency:4,rank:160},
+  {word:"principal",phonetic:"/ˈprɪnsəpl/",meaning:"主曲率",halconMeaning:"曲面上最大和最小的法曲率",operators:["gen_principal_curvature"],frequency:4,rank:161},
+  {word:"motion",phonetic:"/ˈmoʊʃn/",meaning:"运动模糊",halconMeaning:"物体/相机运动导致的图像模糊",operators:["gen_psf_motion"],frequency:4,rank:162},
+  {word:"focus",phonetic:"/ˈfoʊkəs/",meaning:"对焦模糊",halconMeaning:"相机离焦导致的图像模糊",operators:["gen_psf_defocus","depth_from_focus"],frequency:4,rank:163},
+  {word:"energy",phonetic:"/ˈenərdʒi/",meaning:"能量",halconMeaning:"Gabor滤波器在特定方向/频率上的响应强度",operators:["energy_gabor"],frequency:4,rank:164},
+  {word:"unwrap",phonetic:"/ʌnˈræp/",meaning:"解包裹",halconMeaning:"消除相位跳跃（2π跳变），恢复连续相位",operators:["unwrap_phase","unwrap2_phase"],frequency:4,rank:165},
+  {word:"thin",phonetic:"/θɪn/",meaning:"细化",halconMeaning:"逐步剥离区域边界像素直到单像素宽骨架",operators:["thinning","thinning_seq"],frequency:4,rank:166},
+  {word:"thicken",phonetic:"/ˈθɪkən/",meaning:"加粗",halconMeaning:"区域边界逐步增加像素",operators:["thickening","thickening_seq"],frequency:4,rank:167},
+  {word:"rank",phonetic:"/ræŋk/",meaning:"排序/等级",halconMeaning:"基于灰度值排序的滤波或选择",operators:["tuple_select_rank","tuple_sort_index"],frequency:4,rank:168},
+  {word:"expand",phonetic:"/ɪkˈspænd/",meaning:"扩展",halconMeaning:"将分割结果扩展到邻域像素",operators:["expand_region","expand_gray","expand_gray_ref"],frequency:4,rank:169},
+  {word:"pruning",phonetic:"/ˈpruːnɪŋ/",meaning:"修剪",halconMeaning:"去除骨架上的短小分枝",operators:["pruning"],frequency:4,rank:170},
+  {word:"spatial",phonetic:"/ˈspeɪʃl/",meaning:"空间",halconMeaning:"基于空间位置关系的处理",operators:["select_region_spatial"],frequency:4,rank:171},
+  {word:"proj",phonetic:"/prɒdʒ/",meaning:"投影(缩写)",halconMeaning:"投影相关的几何操作",operators:["gen_binocular_proj_rectification","proj_match_points_ransac","proj_match_points_ransac_guided"],frequency:4,rank:172},
+  {word:"ransac",phonetic:"/ˈrænsæk/",meaning:"RANSAC算法",halconMeaning:"随机采样一致性——鲁棒的参数估计方法",operators:["proj_match_points_ransac","proj_match_points_ransac_guided"],frequency:4,rank:173},
+  {word:"world",phonetic:"/wɜːrld/",meaning:"世界坐标系",halconMeaning:"将图像坐标转换到实际物理坐标",operators:["gen_image_to_world_plane_map","contour_to_world_plane_xld","image_points_to_world_plane"],frequency:4,rank:174},
+  {word:"height",phonetic:"/haɪt/",meaning:"高度",halconMeaning:"从立体视觉重建物体高度/高程",operators:["reconstruct_height"],frequency:4,rank:175},
+  {word:"spherical",phonetic:"/ˈsferɪkl/",meaning:"球面",halconMeaning:"球面全景拼接",operators:["gen_spherical_mosaic"],frequency:4,rank:176},
+  {word:"monocular",phonetic:"/mɒˈnɒkjʊlər/",meaning:"单目",halconMeaning:"单相机视觉",operators:["map_pose_to_monocular_data"],frequency:4,rank:177},
+  {word:"visualize",phonetic:"/ˈvɪʒuəlaɪz/",meaning:"可视化",halconMeaning:"渲染三维模型以显示",operators:["visualize_object_model_3d"],frequency:4,rank:178},
+  {word:"render",phonetic:"/ˈrendər/",meaning:"渲染",halconMeaning:"将三维模型投影到二维图像",operators:["render_object_model_3d"],frequency:4,rank:179},
+  {word:"triangulate",phonetic:"/traɪˈæŋɡjuleɪt/",meaning:"三角化",halconMeaning:"将点云/深度图转换为三角网格",operators:["triangulate_object_model_3d"],frequency:4,rank:180},
+  {word:"normals",phonetic:"/ˈnɔːrmlz/",meaning:"法线",halconMeaning:"曲面上每一点的法向量（垂直于切平面）",operators:["surface_normals_object_model_3d"],frequency:4,rank:181},
+  {word:"volume",phonetic:"/ˈvɒljuːm/",meaning:"体积",halconMeaning:"三维物体模型的体积",operators:["volume_object_model_3d"],frequency:4,rank:182},
+  {word:"bounding",phonetic:"/ˈbaʊndɪŋ/",meaning:"包围盒",halconMeaning:"包含三维物体所有点的最小长方体",operators:["smallest_bounding_box_object_model_3d"],frequency:4,rank:183},
+  {word:"hull",phonetic:"/hʌl/",meaning:"凸包",halconMeaning:"包含所有点的最小凸多面体",operators:["convex_hull_object_model_3d"],frequency:4,rank:184},
+  {word:"primitives",phonetic:"/ˈprɪmɪtɪvz/",meaning:"基元",halconMeaning:"基本几何形状（平面/球/圆柱/圆锥）",operators:["fit_primitives_object_model_3d"],frequency:4,rank:185},
+  {word:"dual",phonetic:"/ˈdjuːəl/",meaning:"对偶",halconMeaning:"对偶四元数（同时表示旋转和平移）",operators:["dual_quaternion_compose"],frequency:4,rank:186},
+  {word:"caltab",phonetic:"/ˈkæltæb/",meaning:"标定板",halconMeaning:"Halcon标准的圆点/棋盘格标定板",operators:["sim_caltab","find_caltab"],frequency:4,rank:187},
+  {word:"marks",phonetic:"/mɑːrks/",meaning:"标记点",halconMeaning:"标定板上的特征圆点",operators:["find_marks_and_pose"],frequency:4,rank:188},
+  {word:"sheet_of_light",phonetic:"/ʃiːt əv laɪt/",meaning:"结构光",halconMeaning:"线激光投射到物体表面进行三维测量",operators:["create_sheet_of_light_model","set_sheet_of_light_param","measure_profile_sheet_of_light","clear_sheet_of_light_model","calibrate_sheet_of_light"],frequency:4,rank:189},
+  {word:"profile",phonetic:"/ˈproʊfaɪl/",meaning:"轮廓/剖面",halconMeaning:"线结构光在物体表面形成的光条轮廓",operators:["measure_profile_sheet_of_light"],frequency:4,rank:190},
+  {word:"preprocess",phonetic:"/priːˈproʊses/",meaning:"预处理",halconMeaning:"深度学习模型的图像预处理",operators:["preprocess_dl_model_images","preprocess_dl_classifier_images","texture_inspection_model_set_preprocessing_sample"],frequency:4,rank:191},
+  {word:"augment",phonetic:"/ɔːɡˈment/",meaning:"数据增强",halconMeaning:"通过对训练图像进行随机变换增加数据多样性",operators:["augment_dl_model_images"],frequency:4,rank:192},
+  {word:"heatmap",phonetic:"/ˈhiːtmæp/",meaning:"热力图",halconMeaning:"显示深度学习模型关注的图像区域",operators:["gen_dl_model_heatmap"],frequency:4,rank:193},
+  {word:"batchwise",phonetic:"/ˈbætʃwaɪz/",meaning:"批量",halconMeaning:"逐批处理大量数据",operators:["apply_dl_classifier_batchwise"],frequency:4,rank:194},
+  {word:"instance",phonetic:"/ˈɪnstəns/",meaning:"实例",halconMeaning:"单个目标对象的检测与分割（区分同一类的不同个体）",operators:["apply_dl_instance_segmentation","get_metrology_object_num_instances"],frequency:4,rank:195},
+  {word:"precision",phonetic:"/prɪˈsɪʒn/",meaning:"精确度",halconMeaning:"深度学习模型的推理精度设置",operators:["apply_dl_precision"],frequency:4,rank:196},
+  {word:"align",phonetic:"/əˈlaɪn/",meaning:"对齐",halconMeaning:"将计量模型与图像中的实际位置对齐",operators:["align_metrology_model"],frequency:4,rank:197},
+  {word:"arc",phonetic:"/ɑːrk/",meaning:"圆弧",halconMeaning:"圆弧形测量区域",operators:["gen_measure_arc"],frequency:4,rank:198},
+  {word:"pairing",phonetic:"/ˈperɪŋ/",meaning:"配对",halconMeaning:"将检测到的边缘配对成边缘对（如线宽测量）",operators:["fuzzy_measure_pairing","measure_pairs","fuzzy_measure_pairs"],frequency:4,rank:199},
+  {word:"reset",phonetic:"/ˌriːˈset/",meaning:"重置",halconMeaning:"恢复默认参数值",operators:["reset_fuzzy_measure","reset_metrology_object_fuzzy_param"],frequency:4,rank:200},
+  {word:"invert",phonetic:"/ɪnˈvɜːrt/",meaning:"求逆/反转",halconMeaning:"计算变换矩阵的逆 / 反色图像",operators:["invert_image","hom_mat2d_invert","hom_mat3d_invert"],frequency:4,rank:201},
+  {word:"translate",phonetic:"/trænsˈleɪt/",meaning:"平移",halconMeaning:"沿某个方向移动坐标/图像",operators:["hom_mat2d_translate","hom_mat3d_translate","translate_measure"],frequency:4,rank:202},
+  {word:"spatter_noise",phonetic:"/ˈspætər nɔɪz/",meaning:"飞溅噪声",halconMeaning:"模拟液体飞溅的随机斑点噪声",operators:["spatter_noise"],frequency:3,rank:203},
+  {word:"traind",phonetic:"/treɪnd/",meaning:"训练(数据)",halconMeaning:"用于模型训练的标注数据集",operators:["append_ocr_traind","concat_ocr_traind","read_ocr_traind","write_ocr_traind","select_ocr_traind"],frequency:3,rank:204},
+  {word:"append",phonetic:"/əˈpend/",meaning:"追加",halconMeaning:"向数据集/通道中追加元素",operators:["append_channel","append_ocr_traind"],frequency:3,rank:205},
+  {word:"concat",phonetic:"/kənˈkæt/",meaning:"连接",halconMeaning:"将多个对象/数据首尾串接",operators:["concat_obj","concat_ocr_traind","tuple_concat"],frequency:3,rank:206},
+  {word:"characters",phonetic:"/ˈkærɪktərz/",meaning:"字符",halconMeaning:"OCR分割出的单个字符区域",operators:["select_characters","sort_characters","segment_characters"],frequency:3,rank:207},
+  {word:"character",phonetic:"/ˈkærɪktər/",meaning:"字符",halconMeaning:"文本中的单个字母/数字/符号",operators:["segment_characters","select_characters","sort_characters"],frequency:3,rank:208},
+  {word:"slant",phonetic:"/slænt/",meaning:"倾斜",halconMeaning:"文本行的倾斜角度",operators:["text_line_slant"],frequency:3,rank:209},
+  {word:"planar",phonetic:"/ˈpleɪnər/",meaning:"平面",halconMeaning:"平面场景/相机模型",operators:["create_planar_uncalib_deformable_model","create_planar_calib_deformable_model"],frequency:3,rank:210},
+  {word:"uncalib",phonetic:"/ʌnˈkælɪb/",meaning:"未标定",halconMeaning:"不需要相机参数的匹配方法",operators:["create_planar_uncalib_deformable_model"],frequency:3,rank:211},
+  {word:"local",phonetic:"/ˈloʊkl/",meaning:"局部",halconMeaning:"局部可变形匹配（对局部变化更鲁棒）",operators:["create_local_deformable_model","create_local_deformable_model_xld","find_local_deformable_model","get_local_deformable_model_params","set_local_deformable_model_param"],frequency:3,rank:212},
+  {word:"aniso",phonetic:"/ˈænaɪsoʊ/",meaning:"各向异性缩放",halconMeaning:"X/Y方向允许不同缩放比的形状匹配",operators:["create_aniso_shape_model","create_aniso_shape_model_xld","find_aniso_shape_model","find_aniso_shape_models"],frequency:3,rank:213},
+  {word:"ncc",phonetic:"/ˌen siː ˈsiː/",meaning:"NCC(归一化互相关)",halconMeaning:"基于灰度强度的模板匹配方法",operators:["create_ncc_model","create_ncc_model_xld","find_ncc_model","find_ncc_models","get_ncc_model_params"],frequency:3,rank:214},
+  {word:"best",phonetic:"/best/",meaning:"最佳匹配",halconMeaning:"灰度模板匹配中搜索最佳位置",operators:["best_match","best_match_rot","best_match_mg","best_match_rot_mg","best_match_pre_mg"],frequency:3,rank:215},
+  {word:"fast",phonetic:"/fæst/",meaning:"快速匹配",halconMeaning:"使用图像金字塔加速的灰度匹配",operators:["fast_match","fast_match_mg"],frequency:3,rank:216},
+  {word:"exhausted",phonetic:"/ɪɡˈzɔːstɪd/",meaning:"穷举匹配",halconMeaning:"逐像素遍历搜索（最精确但最慢）",operators:["exhausted_match","exhausted_match_mg"],frequency:3,rank:217},
+  {word:"adapt",phonetic:"/əˈdæpt/",meaning:"自适应",halconMeaning:"根据图像内容调整模板/参数",operators:["adapt_template"],frequency:3,rank:218},
+  {word:"inspect",phonetic:"/ɪnˈspekt/",meaning:"检查",halconMeaning:"查看形状模型的内部表示",operators:["inspect_shape_model"],frequency:3,rank:219},
+  {word:"determine",phonetic:"/dɪˈtɜːrmɪn/",meaning:"确定/估计",halconMeaning:"自动估计模型的最佳参数",operators:["determine_shape_model_params"],frequency:3,rank:220},
+  {word:"thresh",phonetic:"/θreʃ/",meaning:"阈值(缩写)",halconMeaning:"通过灰度阈值检测边缘位置",operators:["measure_thresh"],frequency:3,rank:221},
+  {word:"direct",phonetic:"/daɪˈrekt/",meaning:"直接",halconMeaning:"直接变分模型（不经过训练阶段）",operators:["prepare_direct_variation_model"],frequency:3,rank:222},
+  {word:"collinear",phonetic:"/kɒˈlɪniər/",meaning:"共线",halconMeaning:"将共线/近共线的轮廓段连接",operators:["union_collinear_contours_xld"],frequency:3,rank:223},
+  {word:"cocircular",phonetic:"/koʊˈsɜːrkjʊlər/",meaning:"共圆",halconMeaning:"将共圆的轮廓段连接",operators:["union_cocircular_contours_xld"],frequency:3,rank:224},
+  {word:"adjacent",phonetic:"/əˈdʒeɪsnt/",meaning:"相邻",halconMeaning:"将端点相邻的轮廓连接",operators:["union_adjacent_contours_xld"],frequency:3,rank:225},
+  {word:"cotangential",phonetic:"/koʊtænˈdʒenʃl/",meaning:"共切向",halconMeaning:"将切线方向连续的轮廓平滑连接",operators:["union_cotangential_contours_xld"],frequency:3,rank:226},
+  {word:"fit",phonetic:"/fɪt/",meaning:"拟合",halconMeaning:"用几何基元（线/圆/椭圆/矩形）逼近轮廓",operators:["fit_line_contour_xld","fit_circle_contour_xld","fit_ellipse_contour_xld","fit_rectangle2_contour_xld","fit_primitives_object_model_3d"],frequency:3,rank:227},
+  {word:"regress",phonetic:"/rɪˈɡres/",meaning:"回归拟合",halconMeaning:"对轮廓点进行加权回归拟合",operators:["regress_contours_xld"],frequency:3,rank:228},
+  {word:"clip",phonetic:"/klɪp/",meaning:"剪裁",halconMeaning:"用矩形或平面裁剪区域/轮廓/3D模型",operators:["clip_region","clip_region_rel","clip_contours_xld","clip_object_model_3d"],frequency:3,rank:229},
+  {word:"segment_line",phonetic:"/ˈseɡmənt laɪn/",meaning:"线段",halconMeaning:"由两点定义的有限直线段",operators:["intersection_segment_line","intersection_segments"],frequency:3,rank:230},
+  {word:"partition",phonetic:"/pɑːrˈtɪʃn/",meaning:"划分",halconMeaning:"按等间距将线划分成段",operators:["partition_lines"],frequency:3,rank:231},
+  {word:"connection_object",phonetic:"/kəˈnekʃn ˈɒbdʒɪkt/",meaning:"连通3D",halconMeaning:"将3D模型分解为连通分量",operators:["connection_object_model_3d","intersection_plane_object_model_3d"],frequency:3,rank:232},
+  {word:"refine",phonetic:"/rɪˈfaɪn/",meaning:"精炼/优化",halconMeaning:"提高模型/位姿的精度",operators:["refine_object_model_3d","refine_surface_model_pose"],frequency:3,rank:233},
+  {word:"view",phonetic:"/vjuː/",meaning:"视角",halconMeaning:"基于可视性筛选/简化点云",operators:["reduce_object_model_3d_by_view"],frequency:3,rank:234},
+  {word:"box",phonetic:"/bɒks/",meaning:"长方体/盒子",halconMeaning:"长方体形状的三维模型或包围盒",operators:["gen_box_object_model_3d","smallest_bounding_box_object_model_3d","crop_box_object_model_3d"],frequency:3,rank:235},
+  {word:"cylinder",phonetic:"/ˈsɪlɪndər/",meaning:"圆柱体",halconMeaning:"圆柱面形状的三维基元",operators:["gen_cylinder_object_model_3d"],frequency:3,rank:236},
+  {word:"sphere",phonetic:"/sfɪr/",meaning:"球体",halconMeaning:"球面形状的三维基元",operators:["gen_sphere_object_model_3d"],frequency:3,rank:237},
+  {word:"setup",phonetic:"/ˈsetʌp/",meaning:"配置/设置",halconMeaning:"相机系统的配置参数组",operators:["create_camera_setup","create_camera_setup_cam","set_camera_setup_cam_param","get_camera_setup_cam_param","clear_camera_setup"],frequency:3,rank:238},
+  {word:"observ",phonetic:"/əbˈzɜːrv/",meaning:"观测点",halconMeaning:"标定图像中提取到的标定点坐标",operators:["set_calib_data_observ_points","get_calib_data_observ_points","get_calib_data_observ_contours"],frequency:3,rank:239},
+  {word:"hand",phonetic:"/hænd/",meaning:"手眼标定",halconMeaning:"确定相机与机器人末端执行器的相对位姿",operators:["calibrate_hand_eye"],frequency:3,rank:240},
+  {word:"eye",phonetic:"/aɪ/",meaning:"手眼标定",halconMeaning:"Eye-in-Hand vs Eye-to-Hand配置",operators:["calibrate_hand_eye"],frequency:3,rank:241},
+  {word:"stationary",phonetic:"/ˈsteɪʃəneri/",meaning:"固定",halconMeaning:"相机不动的自标定方法",operators:["stationary_camera_self_calibration"],frequency:3,rank:242},
+  {word:"self",phonetic:"/self/",meaning:"自标定",halconMeaning:"不依赖标定板的相机参数估计",operators:["self_calibration","radial_distortion_self_calibration","stationary_camera_self_calibration"],frequency:3,rank:243},
+  {word:"rel",phonetic:"/rel/",meaning:"相对",halconMeaning:"两个视图之间的相对位姿",operators:["rel_pose_to_fundamental_matrix"],frequency:3,rank:244},
+  {word:"lines_of_sight",phonetic:"/laɪnz əv saɪt/",meaning:"视线",halconMeaning:"从相机光心经过像素点的三维射线",operators:["intersect_lines_of_sight"],frequency:3,rank:245},
+  {word:"sight",phonetic:"/saɪt/",meaning:"视线",halconMeaning:"光线在空间中的传播路径",operators:["intersect_lines_of_sight"],frequency:3,rank:246},
+  {word:"intersect",phonetic:"/ˌɪntərˈsekt/",meaning:"相交",halconMeaning:"计算光线/几何对象的交点",operators:["intersect_lines_of_sight"],frequency:3,rank:247},
+  {word:"convert",phonetic:"/kənˈvɜːrt/",meaning:"转换",halconMeaning:"数据类型/表示形式的变换",operators:["convert_pose_type"],frequency:3,rank:248},
+  {word:"interpolate",phonetic:"/ɪnˈtɜːrpəleɪt/",meaning:"插值",halconMeaning:"在已知数据点之间估算中间值",operators:["quat_interpolate"],frequency:3,rank:249},
+  {word:"normalize",phonetic:"/ˈnɔːrməlaɪz/",meaning:"归一化",halconMeaning:"将向量/四元数缩放为单位长度",operators:["quat_normalize","quat_conjugate"],frequency:3,rank:250},
+  {word:"conjugate",phonetic:"/ˈkɒndʒəɡeɪt/",meaning:"共轭",halconMeaning:"四元数的共轭（用于旋转的逆）",operators:["quat_conjugate"],frequency:3,rank:251},
+  {word:"points_harris",phonetic:"/pɔɪnts ˈhærɪs/",meaning:"Harris角点",halconMeaning:"经典的角点检测算法（基于自相关矩阵特征值）",operators:["points_harris"],frequency:3,rank:252},
+  {word:"harris",phonetic:"/ˈhærɪs/",meaning:"Harris算法",halconMeaning:"基于局部自相关矩阵的角点响应函数",operators:["points_harris"],frequency:3,rank:253},
+  {word:"response",phonetic:"/rɪˈspɒns/",meaning:"响应",halconMeaning:"角点/滤波器的输出强度值",operators:["corner_response"],frequency:3,rank:254},
+  {word:"runlength",phonetic:"/ˈrʌnleŋθ/",meaning:"游程长度",halconMeaning:"区域按行编码的游程表示",operators:["runlength_features"],frequency:3,rank:255},
+  {word:"hamming",phonetic:"/ˈhæmɪŋ/",meaning:"汉明距离",halconMeaning:"两个二进制字符串中不同位的个数",operators:["hamming_distance","hamming_distance_norm","hamming_change_region"],frequency:3,rank:256},
+  {word:"change",phonetic:"/tʃeɪndʒ/",meaning:"改变/修改",halconMeaning:"修改区域的属性/形状",operators:["hamming_change_region","change_domain","change_radial_distortion_cam_par","change_radial_distortion_image","change_radial_distortion_contours_xld"],frequency:3,rank:257},
+  {word:"golay",phonetic:"/ɡoʊˈleɪ/",meaning:"Golay结构元素",halconMeaning:"六边形栅格上的形态学结构元素",operators:["dilation_golay","erosion_golay","opening_golay","closing_golay"],frequency:3,rank:258},
+  {word:"minkowski",phonetic:"/mɪŋˈkɒfski/",meaning:"Minkowski运算",halconMeaning:"集合论的形态学加减法",operators:["minkowski_add1","minkowski_add2","minkowski_sub1","minkowski_sub2"],frequency:3,rank:259},
+  {word:"junctions",phonetic:"/ˈdʒʌŋkʃnz/",meaning:"交叉点",halconMeaning:"骨架上的分支点/交叉点",operators:["junctions_skeleton"],frequency:3,rank:260},
+  {word:"holes",phonetic:"/hoʊlz/",meaning:"孔洞",halconMeaning:"区域内部的完全封闭空白处",operators:["area_holes","connect_and_holes"],frequency:3,rank:261},
+  {word:"connect",phonetic:"/kəˈnekt/",meaning:"连接",halconMeaning:"将区域与其内部孔洞关联",operators:["connect_and_holes"],frequency:3,rank:262},
+  {word:"tophat",phonetic:"/ˈtɒphæt/",meaning:"顶帽变换",halconMeaning:"原图减去开运算结果——提取亮于背景的小结构",operators:["gray_tophat"],frequency:3,rank:263},
+  {word:"bothat",phonetic:"/ˈbɒthæt/",meaning:"底帽变换",halconMeaning:"闭运算结果减去原图——提取暗于背景的小结构",operators:["gray_bothat"],frequency:3,rank:264},
+  {word:"range",phonetic:"/reɪndʒ/",meaning:"范围/极差",halconMeaning:"局部区域内灰度最大值与最小值之差",operators:["gray_range_rect","tuple_select_range"],frequency:3,rank:265},
+  {word:"proto",phonetic:"/ˈproʊtoʊ/",meaning:"原型",halconMeaning:"基于原型区域的形状选择",operators:["select_shape_proto","gen_image_proto"],frequency:3,rank:266},
+  {word:"ramp",phonetic:"/ræmp/",meaning:"渐变/斜坡",halconMeaning:"灰度值线性渐变图像",operators:["gen_image_gray_ramp"],frequency:3,rank:267},
+  {word:"laws",phonetic:"/lɔːz/",meaning:"Laws纹理",halconMeaning:"Laws纹理能量滤波（5×5卷积核组）",operators:["texture_laws"],frequency:3,rank:268},
+  {word:"eliminate",phonetic:"/ɪˈlɪmɪneɪt/",meaning:"消除",halconMeaning:"去除最小/最大灰度值的滤波",operators:["eliminate_min_max","eliminate_sp"],frequency:3,rank:269},
+  {word:"separate",phonetic:"/ˈsepəreɪt/",meaning:"分离",halconMeaning:"分别对不同尺寸/类型进行处理",operators:["median_separate"],frequency:3,rank:270},
+  {word:"weighted",phonetic:"/ˈweɪtɪd/",meaning:"加权",halconMeaning:"按权重系数计算的中值滤波",operators:["median_weighted"],frequency:3,rank:271}
+];
+
+// 按频率排序验证
+WORD_DATA.sort((a, b) => b.frequency - a.frequency);
+</script>
+
+<!-- ==================== APP LOGIC ==================== -->
+<script>
+// ============ Constants ============
+const REVIEW_INTERVALS = [1, 3, 7, 15, 30]; // 间隔重复：第1,3,7,15,30天复习
+const STORAGE_KEY = 'halcon_vocab_app';
+
+// ============ State ============
+let appData = null;       // 持久化数据 { settings, today, learned }
+let currentCard = null;   // 当前卡片 { wordData, type: 'new'|'review'|'again' }
+let isSpeaking = false;
+let cardRevealed = false; // 当前卡片是否已揭示
+let revealTrigger = null; // 'tap' | 'known' | 'unknown'
+let hasUserInteracted = false; // 用户是否已交互过（用于解锁自动发音）
+let autoAdvanceTimer = null;
+
+// ============ DOM Refs ============
+const $ = (sel) => document.querySelector(sel);
+const wordCard = $('#wordCard');
+const cardInner = $('#cardInner');
+const cardFront = $('#cardFront');
+const cardBack = $('#cardBack');
+const completeScreen = $('#completeScreen');
+const btnRow = $('#btnRow');
+const btnUnknown = $('#btnUnknown');
+const btnKnown = $('#btnKnown');
+const btnSettings = $('#btnSettings');
+const modalOverlay = $('#modalOverlay');
+const btnCloseSettings = $('#btnCloseSettings');
+const btnReset = $('#btnReset');
+const progressBar = $('#progressBar');
+const progressLabel = $('#progressLabel');
+const dateDisplay = $('#dateDisplay');
+const newProgress = $('#newProgress');
+const reviewProgress = $('#reviewProgress');
+const completeDetail = $('#completeDetail');
+const toast = $('#toast');
+const rangeOptions = $('#rangeOptions');
+const guideTooltip = $('#guideTooltip');
+const tapHint = $('#tapHint');
+const btnExtraLearn = $('#btnExtraLearn');
+const toggleAutoSpeak = $('#toggleAutoSpeak');
+
+// ============ Data Persistence ============
+function getToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      appData = JSON.parse(raw);
+      // 检查是否新的一天 + 补充新字段
+      if (appData.today.date !== getToday()) {
+        appData.today = { date: getToday(), newDone: 0, reviewDone: 0, againQueue: [] };
+      }
+      // 补充旧数据没有的字段
+      if (appData.settings.autoSpeak === undefined) {
+        appData.settings.autoSpeak = true;
+      }
+      return;
+    }
+  } catch(e) {}
+  // 首次使用，初始化
+  appData = {
+    settings: { dailyNew: 15, dailyReview: 15, wordRange: 200, autoSpeak: true },
+    today: { date: getToday(), newDone: 0, reviewDone: 0, againQueue: [] },
+    learned: {} // { "word": { firstLearned, reviewDates: [], stage: 0 } }
+  };
+  saveData();
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+  } catch(e) {
+    showToast('存储空间不足，请清理浏览器数据');
+  }
+}
+
+// ============ Spaced Repetition ============
+function getReviewCandidates() {
+  const today = getToday();
+  const candidates = [];
+  for (const [word, info] of Object.entries(appData.learned)) {
+    if (info.stage >= REVIEW_INTERVALS.length) continue;
+    const interval = REVIEW_INTERVALS[info.stage];
+    const lastReview = info.reviewDates.length > 0
+      ? info.reviewDates[info.reviewDates.length - 1]
+      : info.firstLearned;
+    const nextReview = addDays(lastReview, interval);
+    if (nextReview <= today) {
+      candidates.push({ word, ...info });
+    }
+  }
+  candidates.sort((a, b) => {
+    const aNext = addDays(a.reviewDates.length > 0 ? a.reviewDates[a.reviewDates.length-1] : a.firstLearned, REVIEW_INTERVALS[a.stage]);
+    const bNext = addDays(b.reviewDates.length > 0 ? b.reviewDates[b.reviewDates.length-1] : b.firstLearned, REVIEW_INTERVALS[b.stage]);
+    return aNext.localeCompare(bNext);
+  });
+  return candidates;
+}
+
+function addDays(dateStr, days) {
+  const d = new Date(dateStr);
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function getNextNewWord() {
+  const range = Math.min(appData.settings.wordRange, WORD_DATA.length);
+  const learnedSet = new Set(Object.keys(appData.learned));
+  for (let i = 0; i < range; i++) {
+    const w = WORD_DATA[i];
+    if (!learnedSet.has(w.word)) {
+      return w;
+    }
+  }
+  return null; // 所有单词都学过了
+}
+
+// 检查是否还有可学单词
+function hasMoreWords() {
+  const range = Math.min(appData.settings.wordRange, WORD_DATA.length);
+  const learnedSet = new Set(Object.keys(appData.learned));
+  for (let i = 0; i < range; i++) {
+    if (!learnedSet.has(WORD_DATA[i].word)) return true;
+  }
+  return false;
+}
+
+// ============ Card Logic ============
+function pickNextCard() {
+  // 优先处理"不认识"队列
+  if (appData.today.againQueue && appData.today.againQueue.length > 0) {
+    const word = appData.today.againQueue.shift();
+    saveData();
+    const wd = WORD_DATA.find(w => w.word === word);
+    if (wd) {
+      currentCard = { wordData: wd, type: 'again' };
+      return true;
+    }
+  }
+
+  // 检查复习
+  if (appData.today.reviewDone < appData.settings.dailyReview) {
+    const candidates = getReviewCandidates();
+    if (candidates.length > 0) {
+      const c = candidates[0];
+      const wd = WORD_DATA.find(w => w.word === c.word);
+      if (wd) {
+        currentCard = { wordData: wd, type: 'review' };
+        return true;
+      }
+    }
+  }
+
+  // 检查新词
+  if (appData.today.newDone < appData.settings.dailyNew) {
+    const wd = getNextNewWord();
+    if (wd) {
+      currentCard = { wordData: wd, type: 'new' };
+      return true;
+    }
+  }
+
+  // 新词学完了但复习还有配额，尝试从候选复习池中取
+  if (appData.today.reviewDone < appData.settings.dailyReview) {
+    const candidates = getReviewCandidates();
+    if (candidates.length > 0) {
+      const c = candidates[0];
+      const wd = WORD_DATA.find(w => w.word === c.word);
+      if (wd) {
+        currentCard = { wordData: wd, type: 'review' };
+        return true;
+      }
+    }
+  }
+
+  return false; // 无可用的卡片
+}
+
+function renderCard() {
+  if (!currentCard) {
+    showComplete();
+    return;
+  }
+
+  // 清除自动推进定时器 + 重置锁
+  clearTimeout(autoAdvanceTimer);
+  markConfirmedLock = false;
+
+  // 重置卡片状态为 front
+  cardRevealed = false;
+  revealTrigger = null;
+  cardInner.classList.remove('flipped');
+  completeScreen.classList.remove('show');
+  wordCard.style.display = 'block';
+  btnRow.style.display = 'flex';
+  // 恢复默认按钮
+  btnRow.innerHTML = `
+    <button class="btn btn-unknown" id="btnUnknown">😐 不认识</button>
+    <button class="btn btn-known" id="btnKnown">✅ 认识</button>
+  `;
+  // 重新绑定按钮事件
+  document.getElementById('btnUnknown').addEventListener('click', markUnknown);
+  document.getElementById('btnKnown').addEventListener('click', markKnown);
+
+  const wd = currentCard.wordData;
+
+  // --- Front face ---
+  const badgeCls = currentCard.type === 'new' ? 'badge-new' : currentCard.type === 'again' ? 'badge-again' : 'badge-review';
+  const badgeText = currentCard.type === 'new' ? '📖 新词' : currentCard.type === 'again' ? '🔄 再试一次' : '📝 复习';
+  $('#cardBadge').className = 'card-badge ' + badgeCls;
+  $('#cardBadge').textContent = badgeText;
+  $('#cardRank').textContent = `词频 #${wd.rank}`;
+  $('#wordTextFront').textContent = wd.word;
+  $('#wordPhoneticFront').textContent = wd.phonetic || '';
+
+  // --- Back face ---
+  $('#cardBadgeBack').className = 'card-badge ' + badgeCls;
+  $('#cardBadgeBack').textContent = badgeText;
+  $('#cardRankBack').textContent = `词频 #${wd.rank}`;
+  $('#wordTextBack').textContent = wd.word;
+  $('#wordPhonetic').textContent = wd.phonetic || '';
+  $('#wordMeaning').textContent = wd.meaning || '';
+
+  const halconEl = $('#wordHalcon');
+  if (wd.halconMeaning) {
+    halconEl.style.display = 'block';
+    halconEl.innerHTML = `💡 Halcon语境：${wd.halconMeaning}`;
+  } else {
+    halconEl.style.display = 'none';
+  }
+
+  const opsEl = $('#wordOperators');
+  if (wd.operators && wd.operators.length > 0) {
+    opsEl.style.display = 'block';
+    opsEl.innerHTML = `<span class="op-label">出现算子（${wd.operators.length}个）:</span><br>${wd.operators.map(o => `<span class="op-item">${o}</span>`).join('')}`;
+  } else {
+    opsEl.style.display = 'none';
+  }
+
+  // 喇叭按钮
+  const btnSpeakFront = $('#btnSpeakFront');
+  const btnSpeakBack = $('#btnSpeakBack');
+  // 移除旧事件（通过克隆节点）
+  const newFront = btnSpeakFront.cloneNode(true);
+  btnSpeakFront.parentNode.replaceChild(newFront, btnSpeakFront);
+  const newBack = btnSpeakBack.cloneNode(true);
+  btnSpeakBack.parentNode.replaceChild(newBack, btnSpeakBack);
+  newFront.addEventListener('click', (e) => { e.stopPropagation(); speakWord(wd.word, newFront); });
+  newBack.addEventListener('click', (e) => { e.stopPropagation(); speakWord(wd.word, newBack); });
+
+  // 呼吸动画
+  newFront.classList.add('breathe');
+
+  // 显示点击提示
+  tapHint.style.display = 'block';
+
+  updateProgress();
+
+  // 自动发音
+  if (appData.settings.autoSpeak && hasUserInteracted) {
+    setTimeout(() => speakWord(wd.word, newFront, true), 300);
+  }
+
+  // 首次使用引导
+  const totalLearned = Object.keys(appData.learned).length;
+  if (totalLearned === 0 && appData.today.newDone === 0 && appData.today.reviewDone === 0) {
+    setTimeout(() => {
+      guideTooltip.classList.add('show');
+      setTimeout(() => guideTooltip.classList.remove('show'), 3000);
+    }, 600);
+  }
+}
+
+function revealCard(trigger) {
+  if (cardRevealed) return;
+  cardRevealed = true;
+  revealTrigger = trigger;
+
+  // 翻转动画
+  cardInner.classList.add('flipped');
+
+  // 隐藏 front 提示
+  tapHint.style.display = 'none';
+  const btnSpeakFront = $('#btnSpeakFront');
+  btnSpeakFront.classList.remove('breathe');
+
+  // 隐藏引导提示
+  guideTooltip.classList.remove('show');
+
+  if (trigger === 'unknown') {
+    // 不认识：替换为单个"下一个"按钮
+    clearTimeout(autoAdvanceTimer);
+    btnRow.innerHTML = `<button class="btn btn-next" id="btnNext">👉 下一个</button>`;
+    document.getElementById('btnNext').addEventListener('click', goNextAfterUnknown);
+  } else if (trigger === 'known') {
+    // 认识：禁用按钮防误触，1.5s 后自动推进
+    btnRow.querySelectorAll('button').forEach(b => b.disabled = true);
+    clearTimeout(autoAdvanceTimer);
+    autoAdvanceTimer = setTimeout(() => {
+      markKnownConfirmed();
+    }, 1500);
+  }
+  // trigger === 'tap'：不改变按钮，用户自行选择
+}
+
+function goNextAfterUnknown() {
+  clearTimeout(autoAdvanceTimer);
+  advanceToNext();
+}
+
+function advanceToNext() {
+  // 添加小动画
+  wordCard.style.transform = 'scale(0.95)';
+  wordCard.style.opacity = '0.5';
+  wordCard.style.transition = 'all 0.2s';
+  setTimeout(() => {
+    wordCard.style.transform = '';
+    wordCard.style.opacity = '';
+    wordCard.style.transition = '';
+    if (pickNextCard()) {
+      renderCard();
+    } else {
+      showComplete();
+    }
+  }, 200);
+}
+
+// ============ Button Handlers ============
+function markKnown() {
+  if (!currentCard) return;
+  hasUserInteracted = true;
+
+  if (!cardRevealed) {
+    // 先揭示卡片
+    revealCard('known');
+    return;
+  }
+
+  // 已揭示，直接确认
+  clearTimeout(autoAdvanceTimer);
+  markKnownConfirmed();
+}
+
+let markConfirmedLock = false;
+function markKnownConfirmed() {
+  if (!currentCard || markConfirmedLock) return;
+  markConfirmedLock = true;
+  const wd = currentCard.wordData;
+
+  if (currentCard.type === 'new') {
+    appData.learned[wd.word] = {
+      firstLearned: getToday(),
+      reviewDates: [],
+      stage: 0
+    };
+    appData.today.newDone++;
+  } else if (currentCard.type === 'review') {
+    const info = appData.learned[wd.word];
+    if (info) {
+      info.reviewDates.push(getToday());
+      info.stage++;
+    }
+    appData.today.reviewDone++;
+  } else if (currentCard.type === 'again') {
+    const info = appData.learned[wd.word];
+    if (info) {
+      info.reviewDates.push(getToday());
+      info.stage++;
+    } else {
+      appData.learned[wd.word] = {
+        firstLearned: getToday(),
+        reviewDates: [],
+        stage: 0
+      };
+      appData.today.newDone++;
+    }
+  }
+
+  saveData();
+  advanceToNext();
+}
+
+function markUnknown() {
+  if (!currentCard) return;
+  hasUserInteracted = true;
+
+  if (!cardRevealed) {
+    // 先入队再揭示
+    if (!appData.today.againQueue) appData.today.againQueue = [];
+    appData.today.againQueue.push(currentCard.wordData.word);
+    saveData();
+    revealCard('unknown');
+    return;
+  }
+
+  // 已揭示但不认识的情况（用户先点了卡片再点不认识）
+  if (!appData.today.againQueue) appData.today.againQueue = [];
+  appData.today.againQueue.push(currentCard.wordData.word);
+  saveData();
+  // 替换按钮
+  btnRow.innerHTML = `<button class="btn btn-next" id="btnNext">👉 下一个</button>`;
+  document.getElementById('btnNext').addEventListener('click', goNextAfterUnknown);
+}
+
+// ============ TTS ============
+function speakWord(word, btnEl, isAuto) {
+  if (isSpeaking) {
+    window.speechSynthesis.cancel();
+    isSpeaking = false;
+    if (btnEl) btnEl.classList.remove('speaking');
+    // 如果是自动发音冲突，不重试
+    if (isAuto) return;
+  }
+
+  if (!window.speechSynthesis) {
+    if (!isAuto) showToast('您的浏览器不支持语音朗读');
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(word);
+  utterance.lang = 'en-US';
+  utterance.rate = 0.85;
+  utterance.pitch = 1.0;
+
+  const voices = window.speechSynthesis.getVoices();
+  const enVoice = voices.find(v => v.lang.startsWith('en-US') && v.name.includes('Google'))
+               || voices.find(v => v.lang.startsWith('en-US'))
+               || voices.find(v => v.lang.startsWith('en'));
+  if (enVoice) utterance.voice = enVoice;
+
+  isSpeaking = true;
+  if (btnEl) btnEl.classList.add('speaking');
+
+  utterance.onend = () => {
+    isSpeaking = false;
+    if (btnEl) btnEl.classList.remove('speaking');
+  };
+  utterance.onerror = () => {
+    isSpeaking = false;
+    if (btnEl) btnEl.classList.remove('speaking');
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+// Preload voices
+if (window.speechSynthesis) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+}
+
+// ============ Progress Bar ============
+function updateProgress() {
+  const range = Math.min(appData.settings.wordRange, WORD_DATA.length);
+  const totalLearned = Object.keys(appData.learned).length;
+  const pct = range > 0 ? Math.round((totalLearned / range) * 100) : 0;
+
+  progressBar.style.width = `${pct}%`;
+  progressLabel.textContent = `已学 ${totalLearned} / ${range} 词`;
+
+  newProgress.innerHTML = `${appData.today.newDone}/${appData.settings.dailyNew}`;
+  reviewProgress.innerHTML = `${appData.today.reviewDone}/${appData.settings.dailyReview}`;
+
+  const today = new Date();
+  const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+  dateDisplay.textContent = `📅 ${today.getFullYear()}年${today.getMonth()+1}月${today.getDate()}日 星期${weekdays[today.getDay()]}`;
+}
+
+// ============ Complete ============
+function showComplete() {
+  wordCard.style.display = 'none';
+  btnRow.style.display = 'none';
+  clearTimeout(autoAdvanceTimer);
+
+  const totalLearned = Object.keys(appData.learned).length;
+  const againCount = appData.today.againQueue ? appData.today.againQueue.length : 0;
+
+  completeDetail.innerHTML = `
+    新词 <span>${appData.today.newDone}/${appData.settings.dailyNew}</span> ✓<br>
+    复习 <span>${appData.today.reviewDone}/${appData.settings.dailyReview}</span> ✓<br>
+    累计学习: <span>${totalLearned}</span> 词
+    ${againCount > 0 ? `<br>还有 ${againCount} 个词待巩固，明天见！` : ''}
+  `;
+  completeScreen.classList.add('show');
+
+  // 如果还有未学单词，显示"再学一组"
+  if (hasMoreWords()) {
+    btnExtraLearn.style.display = 'inline-block';
+  } else {
+    btnExtraLearn.style.display = 'none';
+  }
+
+  updateProgress();
+}
+
+function extraLearn() {
+  hasUserInteracted = true;
+  // 临时增加今日配额
+  appData.settings.dailyNew += 5;
+  appData.settings.dailyReview += 5;
+  saveData();
+  completeScreen.classList.remove('show');
+  // 不会立即重置newDone，所以如果新词配额之前已满，现在多5个配额
+  if (pickNextCard()) {
+    renderCard();
+  } else {
+    // 还是没有可用词（复习也满了就再加）
+    appData.settings.dailyNew += 5;
+    saveData();
+    if (pickNextCard()) {
+      renderCard();
+    } else {
+      showComplete();
+      showToast('当前范围内的单词已全部学完');
+    }
+  }
+}
+
+// ============ Settings ============
+function openSettings() {
+  $('#setDailyNew').value = appData.settings.dailyNew;
+  $('#setDailyReview').value = appData.settings.dailyReview;
+  toggleAutoSpeak.classList.toggle('active', appData.settings.autoSpeak);
+
+  const rangeEls = rangeOptions.querySelectorAll('.range-option');
+  rangeEls.forEach(el => {
+    el.classList.toggle('active', parseInt(el.dataset.range) === appData.settings.wordRange);
+  });
+
+  modalOverlay.classList.add('show');
+}
+
+function closeSettings() {
+  const newDailyNew = Math.max(5, Math.min(50, parseInt($('#setDailyNew').value) || 15));
+  const newDailyReview = Math.max(5, Math.min(50, parseInt($('#setDailyReview').value) || 15));
+  appData.settings.dailyNew = newDailyNew;
+  appData.settings.dailyReview = newDailyReview;
+  saveData();
+
+  modalOverlay.classList.remove('show');
+  updateProgress();
+
+  if (!currentCard && completeScreen.classList.contains('show')) {
+    // 已经完成
+  } else if (!currentCard) {
+    if (pickNextCard()) renderCard();
+  }
+}
+
+function changeWordRange(range) {
+  appData.settings.wordRange = range;
+  saveData();
+
+  const rangeEls = rangeOptions.querySelectorAll('.range-option');
+  rangeEls.forEach(el => {
+    el.classList.toggle('active', parseInt(el.dataset.range) === range);
+  });
+
+  updateProgress();
+  showToast(`单词范围已切换为前${range}词`);
+}
+
+function toggleAutoSpeakSetting() {
+  appData.settings.autoSpeak = !appData.settings.autoSpeak;
+  toggleAutoSpeak.classList.toggle('active', appData.settings.autoSpeak);
+  saveData();
+  showToast(appData.settings.autoSpeak ? '自动发音：开' : '自动发音：关');
+}
+
+function resetProgress() {
+  if (confirm('确定要重置所有学习进度吗？此操作不可恢复！')) {
+    appData.learned = {};
+    appData.today = { date: getToday(), newDone: 0, reviewDone: 0, againQueue: [] };
+    saveData();
+    currentCard = null;
+    cardRevealed = false;
+    updateProgress();
+
+    if (pickNextCard()) {
+      completeScreen.classList.remove('show');
+      wordCard.style.display = 'block';
+      btnRow.style.display = 'flex';
+      renderCard();
+    }
+    showToast('学习进度已重置');
+  }
+}
+
+// ============ Toast ============
+let toastTimer = null;
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+}
+
+// ============ Event Bindings ============
+btnSettings.addEventListener('click', openSettings);
+btnCloseSettings.addEventListener('click', closeSettings);
+btnReset.addEventListener('click', resetProgress);
+
+// 初始按钮绑定
+btnUnknown.addEventListener('click', markUnknown);
+btnKnown.addEventListener('click', markKnown);
+
+// 卡片点击 → 揭示
+wordCard.addEventListener('click', (e) => {
+  // 如果点击了喇叭按钮，不触发揭示
+  if (e.target.closest('.btn-speak')) return;
+  if (!cardRevealed && currentCard) {
+    hasUserInteracted = true;
+    revealCard('tap');
+  }
+});
+
+// 自动发音开关
+toggleAutoSpeak.addEventListener('click', toggleAutoSpeakSetting);
+
+// 范围选项点击
+rangeOptions.addEventListener('click', (e) => {
+  const option = e.target.closest('.range-option');
+  if (!option) return;
+  const range = parseInt(option.dataset.range);
+  changeWordRange(range);
+});
+
+// 点击遮罩关闭
+modalOverlay.addEventListener('click', (e) => {
+  if (e.target === modalOverlay) closeSettings();
+});
+
+// "再学一组"按钮
+btnExtraLearn.addEventListener('click', extraLearn);
+
+// 键盘快捷键
+document.addEventListener('keydown', (e) => {
+  if (modalOverlay.classList.contains('show')) {
+    if (e.key === 'Escape') closeSettings();
+    return;
+  }
+  if (!currentCard && !completeScreen.classList.contains('show')) return;
+
+  // 完成页面快捷键
+  if (completeScreen.classList.contains('show')) {
+    if (e.key === 'Enter' && btnExtraLearn.style.display !== 'none') {
+      extraLearn();
+    }
+    return;
+  }
+
+  if (e.key === 'ArrowLeft' || e.key === '1') {
+    hasUserInteracted = true;
+    markUnknown();
+  }
+  if (e.key === 'ArrowRight' || e.key === '2') {
+    hasUserInteracted = true;
+    markKnown();
+  }
+  if (e.key === ' ' || e.key === 'Spacebar') {
+    e.preventDefault();
+    const wd = currentCard?.wordData;
+    if (wd) {
+      hasUserInteracted = true;
+      const btnEl = cardRevealed ? $('#btnSpeakBack') : $('#btnSpeakFront');
+      speakWord(wd.word, btnEl);
+    }
+  }
+});
+
+// ============ Init ============
+function init() {
+  loadData();
+
+  // 自动发音开关初始状态
+  toggleAutoSpeak.classList.toggle('active', appData.settings.autoSpeak);
+
+  // 设置初始范围选项状态
+  const rangeEls = rangeOptions.querySelectorAll('.range-option');
+  rangeEls.forEach(el => {
+    el.classList.toggle('active', parseInt(el.dataset.range) === appData.settings.wordRange);
+  });
+
+  updateProgress();
+
+  // 检查今日是否已完成
+  const hasMoreNew = appData.today.newDone < appData.settings.dailyNew;
+  const hasMoreReview = appData.today.reviewDone < appData.settings.dailyReview;
+  const hasAgain = appData.today.againQueue && appData.today.againQueue.length > 0;
+
+  if (hasMoreNew || hasMoreReview || hasAgain) {
+    if (pickNextCard()) {
+      renderCard();
+    } else {
+      showComplete();
+    }
+  } else {
+    showComplete();
+  }
+
+  // 移动端禁止双击缩放（不影响喇叭按钮）
+  document.addEventListener('dblclick', (e) => {
+    if (!e.target.closest('.btn-speak')) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+}
+
+init();
+</script>
+</body>
+</html>
